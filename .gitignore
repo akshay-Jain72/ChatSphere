@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+.env
+.env.*
+!.env.example
+.vercel/
+backend/uploads/
+backend/chatsphere_backup.dump
+backend/.agents/
+backend/.claude/
+backend/.windsurf/
