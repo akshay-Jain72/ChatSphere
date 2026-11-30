@@ -1,5 +1,7 @@
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "") + "/api";
 
 export async function apiRequest(
   endpoint: string,
@@ -28,7 +30,6 @@ export async function apiRequest(
   return data;
 }
 
-// Upload image using FormData
 export async function apiUpload(
   endpoint: string,
   formData: FormData
