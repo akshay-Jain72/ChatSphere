@@ -1,8 +1,20 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  UserRound,
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  MessageCircle,
+  ArrowRight,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import { apiRequest } from "@/lib/api";
 
 export default function SignupPage() {
@@ -11,24 +23,34 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSignup(e: React.FormEvent) {
+  async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (loading) return;
+
     setLoading(true);
     setMessage("");
 
     try {
       await apiRequest("/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        }),
       });
 
-      router.push("/login");
+      router.replace("/login");
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Signup failed"
+        error instanceof Error
+          ? error.message
+          : "Unable to create account. Please try again."
       );
     } finally {
       setLoading(false);
@@ -36,92 +58,219 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-12 text-white">
-      <div className="absolute left-1/2 top-0 h-96 w-96 -translate-x-1/2 rounded-full bg-blue-600/20 blur-[120px]" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080d18] px-4 py-10 text-white selection:bg-blue-500/30">
+
+      {/* Background effects */}
+      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-600/20 blur-[130px]" />
+      <div className="pointer-events-none absolute -bottom-40 -right-32 h-[450px] w-[450px] rounded-full bg-indigo-600/15 blur-[140px]" />
 
       <div className="relative z-10 w-full max-w-md">
-        <Link href="/" className="mb-8 block text-center text-3xl font-bold text-blue-500">
-          ChatSphere<span className="text-white">.</span>
-        </Link>
 
-        <div className="rounded-3xl border border-white/10 bg-slate-900/90 p-8 shadow-2xl shadow-blue-950/30 sm:p-10">
-          <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold">Create Account</h1>
-            <p className="mt-3 text-sm text-slate-400">
-              Join ChatSphere and start connecting today.
-            </p>
+        {/* Logo */}
+        <Link
+          href="/"
+          className="mb-8 flex items-center justify-center gap-3"
+        >
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 shadow-lg shadow-blue-600/30">
+            <MessageCircle size={25} strokeWidth={2.3} />
           </div>
 
-          <form onSubmit={handleSignup} className="space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Full Name
-              </label>
-              <input
-                type="text"
-                placeholder="Enter your full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              />
+          <span className="text-3xl font-bold tracking-tight">
+            ChatSphere<span className="text-blue-500">.</span>
+          </span>
+        </Link>
+
+        {/* Signup card */}
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/90 shadow-2xl shadow-black/40 backdrop-blur-xl">
+
+          <div className="p-7 sm:p-9">
+
+            {/* Heading */}
+            <div className="mb-8 text-center">
+              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-500/20 bg-blue-500/10">
+                <UserRound size={25} className="text-blue-400" />
+              </div>
+
+              <h1 className="text-3xl font-bold tracking-tight">
+                Create your account
+              </h1>
+
+              <p className="mt-3 text-sm leading-6 text-slate-400">
+                Join ChatSphere and start connecting with people.
+              </p>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Email Address
-              </label>
-              <input
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              />
+            {/* Form */}
+            <form onSubmit={handleSignup} className="space-y-5">
+
+              {/* Full name */}
+              <div>
+                <label
+                  htmlFor="name"
+                  className="mb-2 block text-sm font-medium text-slate-300"
+                >
+                  Full name
+                </label>
+
+                <div className="relative">
+                  <UserRound
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+
+                  <input
+                    id="name"
+                    type="text"
+                    placeholder="Enter your full name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoComplete="name"
+                    required
+                    disabled={loading}
+                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                  />
+                </div>
+              </div>
+
+              {/* Email */}
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-2 block text-sm font-medium text-slate-300"
+                >
+                  Email address
+                </label>
+
+                <div className="relative">
+                  <Mail
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+
+                  <input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    required
+                    disabled={loading}
+                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-2 block text-sm font-medium text-slate-300"
+                >
+                  Password
+                </label>
+
+                <div className="relative">
+                  <LockKeyhole
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Minimum 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    minLength={6}
+                    required
+                    disabled={loading}
+                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    disabled={loading}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-white disabled:opacity-50"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={19} />
+                    ) : (
+                      <Eye size={19} />
+                    )}
+                  </button>
+                </div>
+
+                <p className="mt-2 text-xs text-slate-500">
+                  Password must contain at least 6 characters.
+                </p>
+              </div>
+
+              {/* Error message */}
+              {message && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+                >
+                  {message}
+                </div>
+              )}
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="group flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500 hover:shadow-blue-500/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={19} className="animate-spin" />
+                    Creating account...
+                  </>
+                ) : (
+                  <>
+                    Create your account
+                    <ArrowRight
+                      size={19}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Login link */}
+            <div className="mt-7 text-center">
+              <p className="text-sm text-slate-400">
+                Already have an account?{" "}
+                <Link
+                  href="/login"
+                  className="font-semibold text-blue-400 transition hover:text-blue-300"
+                >
+                  Sign in
+                </Link>
+              </p>
             </div>
+          </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">
-                Password
-              </label>
-              <input
-                type="password"
-                placeholder="Minimum 6 characters"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={6}
-                required
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3.5 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? "Creating Account..." : "Create Account →"}
-            </button>
-          </form>
-
-          {message && (
-            <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-400">
-              {message}
-            </p>
-          )}
-
-          <p className="mt-7 text-center text-sm text-slate-400">
-            Already have an account?{" "}
-            <Link href="/login" className="font-semibold text-blue-400 hover:text-blue-300">
-              Login
-            </Link>
-          </p>
+          {/* Security footer */}
+          <div className="flex items-center justify-center gap-2 border-t border-white/5 bg-white/[0.02] px-5 py-4">
+            <ShieldCheck size={16} className="text-emerald-400" />
+            <span className="text-xs text-slate-500">
+              Secure authentication · Welcome to ChatSphere
+            </span>
+          </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-600">
+        {/* Footer */}
+        <p className="mt-7 text-center text-xs text-slate-600">
           © 2026 ChatSphere. All rights reserved.
         </p>
+
       </div>
     </main>
   );
