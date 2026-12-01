@@ -57,18 +57,18 @@ export default function GroupHeader({
   };
 
   const iconButton =
-    "group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700/70 bg-slate-800/80 text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400/50 hover:bg-slate-700 hover:text-white hover:shadow-lg hover:shadow-blue-500/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50";
+    "group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700/70 bg-slate-800/80 text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400/50 hover:bg-slate-700 hover:text-white hover:shadow-lg hover:shadow-blue-500/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10";
 
   const tooltip =
-    "pointer-events-none absolute right-0 top-full z-50 mt-2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-xl transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100";
+    "pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-xl transition-all duration-200 group-hover:opacity-100 sm:block";
 
   return (
-    <header className="relative z-20 flex min-h-[76px] shrink-0 items-center justify-between gap-3 border-b border-slate-700/60 bg-slate-950/95 px-3 py-3 shadow-lg shadow-black/10 backdrop-blur-xl sm:px-5 lg:px-6">
+    <header className="relative z-20 flex min-h-[68px] shrink-0 items-center justify-between gap-2 border-b border-slate-700/60 bg-slate-950/95 px-3 py-3 shadow-lg shadow-black/10 backdrop-blur-xl sm:min-h-[76px] sm:gap-3 sm:px-5 lg:px-6">
 
-      {/* Group information */}
-      <div className="flex min-w-0 items-center gap-3">
+      {/* Group Information */}
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <div className="relative shrink-0 rounded-2xl bg-gradient-to-br from-violet-500 via-blue-500 to-cyan-400 p-[2px] shadow-lg shadow-blue-500/10">
-          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-[14px] bg-slate-800 text-lg font-bold text-white sm:h-12 sm:w-12">
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[14px] bg-slate-800 text-lg font-bold text-white sm:h-12 sm:w-12">
             {group.avatarUrl ? (
               <img
                 src={`${API_BASE_URL}${group.avatarUrl}`}
@@ -82,23 +82,23 @@ export default function GroupHeader({
         </div>
 
         <div className="min-w-0">
-          <h2 className="max-w-[160px] truncate text-sm font-bold tracking-wide text-white sm:max-w-[260px] sm:text-base">
+          <h2 className="max-w-[110px] truncate text-sm font-bold tracking-wide text-white sm:max-w-[260px] sm:text-base">
             {group.name}
           </h2>
 
           <div className="mt-1 flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_7px_rgba(52,211,153,0.7)]" />
-            <p className="text-[11px] font-medium text-slate-400 sm:text-xs">
+            <p className="text-[10px] font-medium text-slate-400 sm:text-xs">
               {group.members?.length ?? 0} members
             </p>
           </div>
         </div>
       </div>
 
-      {/* Action buttons */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      {/* Action Buttons */}
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
 
-        {/* Audio call */}
+        {/* Group Audio Call */}
         <button
           type="button"
           onClick={startGroupAudioCall}
@@ -106,11 +106,11 @@ export default function GroupHeader({
           aria-label="Start group audio call"
           className={`${iconButton} hover:!border-emerald-500/40 hover:!bg-emerald-500/10 hover:!text-emerald-400`}
         >
-          <Phone size={18} />
+          <Phone size={17} />
           <span className={tooltip}>Audio Call</span>
         </button>
 
-        {/* Video call */}
+        {/* Group Video Call */}
         <button
           type="button"
           onClick={startGroupVideoCall}
@@ -118,7 +118,7 @@ export default function GroupHeader({
           aria-label="Start group video call"
           className={`${iconButton} hover:!border-blue-500/40 hover:!bg-blue-500/10 hover:!text-blue-400`}
         >
-          <Video size={19} />
+          <Video size={18} />
           <span className={tooltip}>Video Call</span>
         </button>
 
@@ -126,7 +126,7 @@ export default function GroupHeader({
           <>
             <div className="mx-0.5 hidden h-7 w-px bg-slate-700 sm:block" />
 
-            {/* Change group photo */}
+            {/* Change Group Photo */}
             <button
               type="button"
               onClick={() => groupAvatarInputRef.current?.click()}
@@ -136,9 +136,9 @@ export default function GroupHeader({
               className={iconButton}
             >
               {groupAvatarUploading ? (
-                <LoaderCircle size={18} className="animate-spin" />
+                <LoaderCircle size={17} className="animate-spin" />
               ) : (
-                <Camera size={18} />
+                <Camera size={17} />
               )}
               <span className={tooltip}>
                 {groupAvatarUploading ? "Uploading..." : "Change Photo"}
@@ -153,7 +153,7 @@ export default function GroupHeader({
               onChange={handleGroupAvatarUpload}
             />
 
-            {/* Add member */}
+            {/* Add Member */}
             <button
               type="button"
               onClick={onAddMember}
@@ -161,11 +161,11 @@ export default function GroupHeader({
               aria-label="Add member"
               className={iconButton}
             >
-              <UserPlus size={18} />
+              <UserPlus size={17} />
               <span className={tooltip}>Add Member</span>
             </button>
 
-            {/* Manage members */}
+            {/* Manage Members */}
             <button
               type="button"
               onClick={onManageMembers}
@@ -173,7 +173,7 @@ export default function GroupHeader({
               aria-label="Manage members"
               className={iconButton}
             >
-              <Users size={18} />
+              <Users size={17} />
               <span className={tooltip}>Manage Members</span>
             </button>
           </>

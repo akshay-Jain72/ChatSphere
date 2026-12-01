@@ -50,92 +50,115 @@ export default function CreateGroupModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 sm:p-4">
       <form
         onSubmit={handleSubmit}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-700 bg-slate-950 p-5 text-white shadow-2xl sm:p-6"
+        className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden rounded-none border border-slate-700 bg-slate-950 text-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:max-w-md sm:rounded-2xl"
       >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Create New Group</h2>
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-4 sm:px-6">
+          <div>
+            <h2 className="text-lg font-bold">Create New Group</h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Create a group and invite people
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg px-3 py-1 text-2xl text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
             ×
           </button>
         </div>
 
-        <label className="mb-2 block text-sm text-slate-300">
-          Group Name
-        </label>
-
-        <input
-          type="text"
-          value={groupName}
-          onChange={(event) => setGroupName(event.target.value)}
-          placeholder="Enter group name"
-          maxLength={60}
-          required
-          className="mb-4 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm outline-none focus:border-blue-500"
-        />
-
-        <label className="mb-2 block text-sm text-slate-300">
-          Description (optional)
-        </label>
-
-        <textarea
-          value={groupDescription}
-          onChange={(event) => setGroupDescription(event.target.value)}
-          placeholder="Enter group description"
-          rows={3}
-          maxLength={300}
-          className="mb-5 w-full resize-none rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm outline-none focus:border-blue-500"
-        />
-
-        <div className="mb-5">
-          <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm text-slate-300">
-              Select Members
+        {/* Form Content */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5 sm:p-6">
+          {/* Group Name */}
+          <div>
+            <label className="mb-2 block text-sm font-medium text-slate-300">
+              Group Name
             </label>
-            <span className="text-xs text-blue-400">
-              {selectedMembers.length} selected
-            </span>
+
+            <input
+              type="text"
+              value={groupName}
+              onChange={(event) => setGroupName(event.target.value)}
+              placeholder="Enter group name"
+              maxLength={60}
+              required
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            />
           </div>
 
-          <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-700 p-2">
-            {chats.map((chat) => (
-              <label
-                key={chat.id}
-                className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-slate-800"
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedMembers.includes(chat.id)}
-                  onChange={(event) =>
-                    toggleMember(chat.id, event.target.checked)
-                  }
-                  className="h-4 w-4 accent-blue-500"
-                />
+          {/* Description */}
+          <div>
+            <label className="mb-2 block text-sm font-medium text-slate-300">
+              Description
+              <span className="ml-1 text-xs text-slate-500">
+                (Optional)
+              </span>
+            </label>
 
-                <span className="text-sm">{chat.name}</span>
+            <textarea
+              value={groupDescription}
+              onChange={(event) => setGroupDescription(event.target.value)}
+              placeholder="Enter group description"
+              rows={3}
+              maxLength={300}
+              className="w-full resize-none rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            />
+          </div>
+
+          {/* Select Members */}
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <label className="text-sm font-medium text-slate-300">
+                Select Members
               </label>
-            ))}
 
-            {chats.length === 0 && (
-              <p className="p-3 text-center text-sm text-slate-500">
-                No users available
-              </p>
-            )}
+              <span className="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-400">
+                {selectedMembers.length} selected
+              </span>
+            </div>
+
+            <div className="max-h-64 space-y-1 overflow-y-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900/50 p-2">
+              {chats.map((chat) => (
+                <label
+                  key={chat.id}
+                  className="flex cursor-pointer items-center gap-3 rounded-lg p-3 transition hover:bg-slate-800"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedMembers.includes(chat.id)}
+                    onChange={(event) =>
+                      toggleMember(chat.id, event.target.checked)
+                    }
+                    className="h-4 w-4 shrink-0 accent-blue-500"
+                  />
+
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-200">
+                    {chat.name}
+                  </span>
+                </label>
+              ))}
+
+              {chats.length === 0 && (
+                <p className="p-5 text-center text-sm text-slate-500">
+                  No users available
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="flex justify-end gap-3">
+        {/* Footer */}
+        <div className="flex shrink-0 gap-3 border-t border-slate-800 bg-slate-950 p-4 sm:justify-end sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm hover:bg-slate-700"
+            className="flex-1 rounded-xl bg-slate-800 px-4 py-3 text-sm font-medium transition hover:bg-slate-700 sm:flex-none"
           >
             Cancel
           </button>
@@ -143,7 +166,7 @@ export default function CreateGroupModal({
           <button
             type="submit"
             disabled={!groupName.trim() || creating}
-            className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold hover:bg-blue-500 disabled:opacity-50"
+            className="flex-1 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
           >
             {creating ? "Creating..." : "Create Group"}
           </button>

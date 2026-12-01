@@ -40,9 +40,11 @@ export default function ManageMembersModal({
   if (!canManage) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-slate-700 bg-slate-950 p-5 text-white shadow-2xl sm:p-6">
-        <div className="mb-5 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 sm:p-4">
+      <div className="flex h-[100dvh] max-h-[100dvh] w-full flex-col rounded-none border border-slate-700 bg-slate-950 p-4 text-white shadow-2xl sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:rounded-2xl sm:p-6">
+
+        {/* Header */}
+        <div className="mb-5 flex shrink-0 items-center justify-between">
           <div>
             <h2 className="text-lg font-bold">Manage Members</h2>
             <p className="mt-1 text-xs text-slate-400">
@@ -59,19 +61,17 @@ export default function ManageMembersModal({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+        {/* Members List */}
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
           {group.members?.map((member) => {
             const isSelf = member.userId === currentUserId;
             const isMemberCreator = member.userId === group.createdById;
             const isMemberAdmin = member.role === "ADMIN";
             const isProcessing = processingMemberId === member.userId;
 
-            // Only creator can promote or demote other members.
             const canChangeRole =
               isCreator && !isSelf && !isMemberCreator;
 
-            // Creator can remove anyone except self.
-            // Admin can remove only normal members.
             const canRemove =
               !isSelf &&
               !isMemberCreator &&
@@ -82,6 +82,7 @@ export default function ManageMembersModal({
                 key={member.id}
                 className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-900 p-3"
               >
+                {/* Avatar */}
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 font-semibold">
                   {member.user.avatarUrl ? (
                     <img
@@ -94,6 +95,7 @@ export default function ManageMembersModal({
                   )}
                 </div>
 
+                {/* Member Details */}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
                     {member.user.name}
@@ -125,6 +127,7 @@ export default function ManageMembersModal({
                   </span>
                 </div>
 
+                {/* Member Actions */}
                 <div className="flex flex-wrap gap-2">
                   {canChangeRole && (
                     <button
@@ -170,10 +173,11 @@ export default function ManageMembersModal({
           })}
         </div>
 
+        {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="mt-4 w-full rounded-xl bg-slate-800 py-3 text-sm font-medium hover:bg-slate-700"
+          className="mt-4 w-full shrink-0 rounded-xl bg-slate-800 py-3 text-sm font-medium hover:bg-slate-700"
         >
           Close
         </button>
