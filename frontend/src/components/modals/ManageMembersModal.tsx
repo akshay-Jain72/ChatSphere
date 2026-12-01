@@ -3,6 +3,10 @@
 
 import type { Group } from "../types";
 
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
 type ManageMembersModalProps = {
   isOpen: boolean;
   group: Group;
@@ -81,7 +85,7 @@ export default function ManageMembersModal({
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 font-semibold">
                   {member.user.avatarUrl ? (
                     <img
-                      src={`http://localhost:5000${member.user.avatarUrl}`}
+                      src={`${API_BASE_URL}${member.user.avatarUrl}`}
                       alt={member.user.name}
                       className="h-full w-full object-cover"
                     />

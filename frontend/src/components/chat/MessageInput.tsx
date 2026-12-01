@@ -150,14 +150,14 @@ export default function MessageInput({
     }
   };
   const stopRecording = () => {
-    const recorder = mediaRecorderRef.current;
+  const recorder = mediaRecorderRef.current;
 
-    if (recorder && recorder.state !== "inactive") {
-      recorder.stop();
-    }
+  if (recorder && recorder.state !== "inactive") {
+    recorder.stop();
+  }
 
-    setRecording(false);
-  };
+  setRecording(false);
+};
 
   const cancelRecording = () => {
     const recorder = mediaRecorderRef.current;
@@ -215,21 +215,31 @@ export default function MessageInput({
   };
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+  return () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
 
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+    const recorder = mediaRecorderRef.current;
 
-      if (audioUrl) {
-        URL.revokeObjectURL(audioUrl);
-      }
-    };
-  }, [audioUrl]);
+    if (recorder && recorder.state !== "inactive") {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.stop();
+    }
+
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+    }
+  };
+}, [audioUrl]);
 
   return (
-    <div className="border-t border-slate-800 bg-slate-950 p-3 sm:p-4">
+    <div className="w-full shrink-0 border-t border-slate-800 bg-slate-950 p-3 pb-[env(safe-area-inset-bottom)] sm:p-4">
       {voiceError && (
         <div className="mb-2 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
           <span>{voiceError}</span>

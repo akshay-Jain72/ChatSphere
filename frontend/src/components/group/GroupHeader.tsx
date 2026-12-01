@@ -13,6 +13,10 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
 type GroupHeaderProps = {
   group: Group;
   currentUserId: string;
@@ -67,7 +71,7 @@ export default function GroupHeader({
           <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-[14px] bg-slate-800 text-lg font-bold text-white sm:h-12 sm:w-12">
             {group.avatarUrl ? (
               <img
-                src={`http://localhost:5000${group.avatarUrl}`}
+                src={`${API_BASE_URL}${group.avatarUrl}`}
                 alt={group.name}
                 className="h-full w-full object-cover"
               />

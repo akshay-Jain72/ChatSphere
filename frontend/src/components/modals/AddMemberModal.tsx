@@ -3,6 +3,10 @@
 
 import type { Chat } from "../types";
 
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
 type AddMemberModalProps = {
   isOpen: boolean;
   search: string;
@@ -71,7 +75,7 @@ export default function AddMemberModal({
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 font-semibold">
                 {user.avatarUrl ? (
                   <img
-                    src={`http://localhost:5000${user.avatarUrl}`}
+                    src={`${API_BASE_URL}${user.avatarUrl}`}
                     alt={user.name}
                     className="h-full w-full object-cover"
                   />

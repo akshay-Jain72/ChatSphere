@@ -194,7 +194,7 @@ export default function GroupChat({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-slate-900 text-white">
+   <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-900 text-white">
       <GroupHeader
         group={group}
         currentUserId={currentUserId}
@@ -210,29 +210,30 @@ export default function GroupChat({
         groupName={group.name}
         currentUserId={currentUserId}
       />
-
-      <MessageList
-        messages={messages}
-        currentUserId={currentUserId}
-        messagesLoading={messagesLoading}
-        openDeleteMenu={openDeleteMenu}
-        setOpenDeleteMenu={setOpenDeleteMenu}
-        onDeleteForMe={onDeleteForMe}
-        onDeleteForEveryone={onDeleteForEveryone}
-        getSenderName={getSenderName}
-        onEdit={onEdit}
-        onReply={(msg) => setReplyTo(msg as GroupMessage)}
-        onReact={onReact}
-        canDeleteForEveryone={(msg) =>
-          msg.senderId === currentUserId ||
-          group.createdById === currentUserId ||
-          group.members.some(
-            (member) =>
-              member.userId === currentUserId &&
-              member.role === "ADMIN"
-          )
-        }
-      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <MessageList
+          messages={messages}
+          currentUserId={currentUserId}
+          messagesLoading={messagesLoading}
+          openDeleteMenu={openDeleteMenu}
+          setOpenDeleteMenu={setOpenDeleteMenu}
+          onDeleteForMe={onDeleteForMe}
+          onDeleteForEveryone={onDeleteForEveryone}
+          getSenderName={getSenderName}
+          onEdit={onEdit}
+          onReply={(msg) => setReplyTo(msg as GroupMessage)}
+          onReact={onReact}
+          canDeleteForEveryone={(msg) =>
+            msg.senderId === currentUserId ||
+            group.createdById === currentUserId ||
+            group.members.some(
+              (member) =>
+                member.userId === currentUserId &&
+                member.role === "ADMIN"
+            )
+          }
+        />
+      </div>
 
       {/* Upload error */}
       {uploadError && (

@@ -5,6 +5,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChangeEvent, RefObject } from "react";
 import type { Chat, Group } from "../types";
+const BACKEND_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
 
 type Section = "people" | "groups" | "calls";
 
@@ -146,7 +149,11 @@ export default function ChatSidebar({
           >
             {currentAvatarUrl ? (
               <img
-                src={`http://localhost:5000${currentAvatarUrl}`}
+               src={
+  currentAvatarUrl?.startsWith("http")
+    ? currentAvatarUrl
+    : `${BACKEND_URL}${currentAvatarUrl}`
+}
                 alt="My profile"
                 className="h-full w-full object-cover"
               />
@@ -161,11 +168,15 @@ export default function ChatSidebar({
               <div className="flex items-center gap-3 border-b border-[var(--border)] p-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--primary)] font-semibold text-white">
                   {currentAvatarUrl ? (
-                    <img
-                      src={`http://localhost:5000${currentAvatarUrl}`}
-                      alt="My profile"
-                      className="h-full w-full object-cover"
-                    />
+                   <img
+  src={
+    currentAvatarUrl.startsWith("http")
+      ? currentAvatarUrl
+      : `${BACKEND_URL}${currentAvatarUrl}`
+  }
+  alt="My profile"
+  className="h-full w-full object-cover"
+/>
                   ) : (
                     userName.charAt(0).toUpperCase()
                   )}
@@ -291,7 +302,11 @@ export default function ChatSidebar({
                     <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-[var(--surface-hover)] font-semibold">
                       {chat.avatarUrl ? (
                         <img
-                          src={`http://localhost:5000${chat.avatarUrl}`}
+                          src={
+  chat.avatarUrl?.startsWith("http")
+    ? chat.avatarUrl
+    : `${BACKEND_URL}${chat.avatarUrl}`
+}
                           alt={chat.name}
                           className="h-full w-full object-cover"
                         />
@@ -383,7 +398,11 @@ export default function ChatSidebar({
                       <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-purple-600 font-semibold text-white">
                         {group.avatarUrl ? (
                           <img
-                            src={`http://localhost:5000${group.avatarUrl}`}
+                            src={
+  group.avatarUrl?.startsWith("http")
+    ? group.avatarUrl
+    : `${BACKEND_URL}${group.avatarUrl}`
+}
                             alt={group.name}
                             className="h-full w-full object-cover"
                           />

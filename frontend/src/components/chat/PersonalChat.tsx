@@ -27,6 +27,10 @@ type PersonalChatProps = {
   typing?: boolean;
 };
 
+const BACKEND_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 const ALLOWED_TYPES = [
@@ -175,7 +179,11 @@ export default function PersonalChat({
     setUploadError("");
 
     const formData = new FormData();
-    const extension = audio.type.includes("mp4") ? "m4a" : "webm";
+    const extension = audio.type.includes("mp4")
+  ? "m4a"
+  : audio.type.includes("ogg")
+    ? "ogg"
+    : "webm";
 
     formData.append("file", audio, `voice-message.${extension}`);
     formData.append("receiverId", chat.id);
@@ -210,7 +218,11 @@ export default function PersonalChat({
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-700 font-semibold sm:h-11 sm:w-11">
           {chat.avatarUrl ? (
             <img
-              src={`http://localhost:5000${chat.avatarUrl}`}
+             src={
+  chat.avatarUrl.startsWith("http")
+    ? chat.avatarUrl
+    : `${BACKEND_URL}${chat.avatarUrl}`
+}
               alt={chat.name}
               className="h-full w-full object-cover"
             />
@@ -301,12 +313,7 @@ export default function PersonalChat({
   />
 </div>
 
-      {/* Typing Indicator */}
-      {typing && (
-        <div className="shrink-0 px-4 pb-2 text-xs text-green-400 sm:px-5">
-          Typing...
-        </div>
-      )}
+     
 
       {/* Reply Preview */}
       {replyTo && (

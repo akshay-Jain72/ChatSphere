@@ -2,6 +2,9 @@
 "use client";
 
 import type { ChangeEvent, RefObject } from "react";
+const BACKEND_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
 
 type ProfileSectionProps = {
   userName: string;
@@ -24,7 +27,11 @@ export default function ProfileSection({
       <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--primary)] text-lg font-semibold text-white">
         {currentAvatarUrl ? (
           <img
-            src={`http://localhost:5000${currentAvatarUrl}`}
+          src={
+  currentAvatarUrl.startsWith("http")
+    ? currentAvatarUrl
+    : `${BACKEND_URL}${currentAvatarUrl}`
+}
             alt="My profile"
             className="h-full w-full object-cover"
           />

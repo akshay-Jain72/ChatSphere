@@ -47,7 +47,9 @@ const getWallpaperSnapshot = () =>
 const getServerWallpaper = () => "default";
 
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
 
 function getMediaUrl(url: string) {
   if (url.startsWith("http://") || url.startsWith("https://")) {
