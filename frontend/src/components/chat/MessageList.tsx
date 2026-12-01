@@ -265,11 +265,11 @@ return (
     >
 
             <div
-              className={`relative max-w-[90%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${
-                isMe
-                  ? "rounded-br-sm bg-blue-600 text-white"
-                  : "rounded-bl-sm border border-slate-700 bg-slate-800 text-white"
-              }`}
+           className={`relative max-w-[90%] rounded-2xl px-4 py-3 text-white shadow-sm sm:max-w-[75%] ${
+  isMe
+    ? "rounded-br-sm bg-[#075e54]"
+    : "rounded-bl-sm border border-slate-600 bg-[#202c33]"
+}`}
             >
               {!isMe && getSenderName && (
                 <p className="mb-1 text-xs font-semibold text-blue-300">

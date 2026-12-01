@@ -1646,7 +1646,7 @@ const handleGroupMessageReaction = async (
   // -----------------------------
 
   return (
-    <main className="flex h-[100dvh] min-h-0 w-full overflow-hidden bg-[#0b141a] text-white">
+    <main className="fixed inset-0 flex h-[100dvh] min-h-0 w-full overflow-hidden overscroll-none bg-[#0b141a] text-white">
       <ChatSidebar
         userName={currentUser?.name ?? "User"}
         currentAvatarUrl={currentAvatarUrl}
@@ -1672,8 +1672,8 @@ const handleGroupMessageReaction = async (
 
     <section
   className={`${
-    selectedChat || selectedGroup ? "flex" : "hidden md:flex"
-  } h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden`}
+  selectedChat || selectedGroup ? "flex" : "hidden md:flex"
+} h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-none`}
 >
         {selectedGroup ? (
           <GroupChat
