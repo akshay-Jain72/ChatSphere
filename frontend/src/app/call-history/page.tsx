@@ -42,7 +42,16 @@ type CallHistoryItem = {
   durationSeconds: number | null;
 };
 
-const API_URL = "http://localhost:5000/api";
+const BACKEND_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
+const API_URL = `${BACKEND_URL}/api`;
+
+const getMediaUrl = (url: string | null) => {
+  if (!url) return "";
+  return url.startsWith("http") ? url : `${BACKEND_URL}${url}`;
+};
 
 export default function CallHistoryPage() {
   const router = useRouter();
@@ -380,7 +389,7 @@ export default function CallHistoryPage() {
                     {isGroup ? (
                       call.group?.avatarUrl ? (
                         <img
-                          src={`http://localhost:5000${call.group.avatarUrl}`}
+                          src={getMediaUrl(call.group.avatarUrl)}
                           alt={call.group.name}
                           className="h-full w-full object-cover"
                         />
@@ -389,7 +398,7 @@ export default function CallHistoryPage() {
                       )
                     ) : call.caller?.avatarUrl ? (
                       <img
-                        src={`http://localhost:5000${call.caller.avatarUrl}`}
+                        src={getMediaUrl(call.caller.avatarUrl)}
                         alt={call.caller.name}
                         className="h-full w-full object-cover"
                       />
