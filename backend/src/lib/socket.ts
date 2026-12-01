@@ -373,6 +373,73 @@ export function initializeSocket(server: HttpServer) {
     });
 
 
+
+    // WebRTC audio offer
+    socket.on(
+      "call:offer",
+      (data: { receiverId: string; offer: unknown }) => {
+        const { receiverId, offer } = data || {};
+
+        if (
+          !receiverId ||
+          typeof receiverId !== "string" ||
+          receiverId === userId ||
+          !offer
+        ) {
+          return;
+        }
+
+        io.to(receiverId).emit("call:offer", {
+          callerId: userId,
+          offer,
+        });
+      }
+    );
+
+    // WebRTC audio answer
+    socket.on(
+      "call:answer",
+      (data: { receiverId: string; answer: unknown }) => {
+        const { receiverId, answer } = data || {};
+
+        if (
+          !receiverId ||
+          typeof receiverId !== "string" ||
+          receiverId === userId ||
+          !answer
+        ) {
+          return;
+        }
+
+        io.to(receiverId).emit("call:answer", {
+          answer,
+        });
+      }
+    );
+
+    // WebRTC audio ICE candidate
+    socket.on(
+      "call:ice-candidate",
+      (data: { receiverId: string; candidate: unknown }) => {
+        const { receiverId, candidate } = data || {};
+
+        if (
+          !receiverId ||
+          typeof receiverId !== "string" ||
+          receiverId === userId ||
+          !candidate
+        ) {
+          return;
+        }
+
+        io.to(receiverId).emit("call:ice-candidate", {
+          candidate,
+        });
+      }
+    );
+
+
+
      
     // Incoming video call request
     socket.on(
