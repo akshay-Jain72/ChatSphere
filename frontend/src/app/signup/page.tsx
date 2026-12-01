@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -27,7 +27,7 @@ export default function SignupPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSignup(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (loading) return;
@@ -57,6 +57,9 @@ export default function SignupPage() {
     }
   }
 
+  const inputClass =
+    "h-13 w-full rounded-xl border border-slate-600 bg-[#080d18] pl-12 pr-4 text-sm font-medium text-white outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 disabled:opacity-60";
+
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080d18] px-4 py-10 text-white selection:bg-blue-500/30">
 
@@ -81,7 +84,7 @@ export default function SignupPage() {
         </Link>
 
         {/* Signup card */}
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/90 shadow-2xl shadow-black/40 backdrop-blur-xl">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/95 shadow-2xl shadow-black/40 backdrop-blur-xl">
 
           <div className="p-7 sm:p-9">
 
@@ -95,7 +98,7 @@ export default function SignupPage() {
                 Create your account
               </h1>
 
-              <p className="mt-3 text-sm leading-6 text-slate-400">
+              <p className="mt-3 text-sm leading-6 text-slate-300">
                 Join ChatSphere and start connecting with people.
               </p>
             </div>
@@ -107,7 +110,7 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="name"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-semibold text-slate-200"
                 >
                   Full name
                 </label>
@@ -115,7 +118,7 @@ export default function SignupPage() {
                 <div className="relative">
                   <UserRound
                     size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                   />
 
                   <input
@@ -127,7 +130,13 @@ export default function SignupPage() {
                     autoComplete="name"
                     required
                     disabled={loading}
-                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                    className={inputClass}
+                    style={{
+                      color: "#ffffff",
+                      WebkitTextFillColor: "#ffffff",
+                      caretColor: "#60a5fa",
+                      colorScheme: "dark",
+                    }}
                   />
                 </div>
               </div>
@@ -136,7 +145,7 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-semibold text-slate-200"
                 >
                   Email address
                 </label>
@@ -144,7 +153,7 @@ export default function SignupPage() {
                 <div className="relative">
                   <Mail
                     size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                   />
 
                   <input
@@ -156,7 +165,13 @@ export default function SignupPage() {
                     autoComplete="email"
                     required
                     disabled={loading}
-                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                    className={inputClass}
+                    style={{
+                      color: "#ffffff",
+                      WebkitTextFillColor: "#ffffff",
+                      caretColor: "#60a5fa",
+                      colorScheme: "dark",
+                    }}
                   />
                 </div>
               </div>
@@ -165,7 +180,7 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-semibold text-slate-200"
                 >
                   Password
                 </label>
@@ -173,7 +188,7 @@ export default function SignupPage() {
                 <div className="relative">
                   <LockKeyhole
                     size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                   />
 
                   <input
@@ -186,7 +201,13 @@ export default function SignupPage() {
                     minLength={6}
                     required
                     disabled={loading}
-                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                    className="h-13 w-full rounded-xl border border-slate-600 bg-[#080d18] pl-12 pr-12 text-base font-semibold tracking-wider text-white outline-none transition placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 disabled:opacity-60"
+                    style={{
+                      color: "#ffffff",
+                      WebkitTextFillColor: "#ffffff",
+                      caretColor: "#60a5fa",
+                      colorScheme: "dark",
+                    }}
                   />
 
                   <button
@@ -194,7 +215,8 @@ export default function SignupPage() {
                     onClick={() => setShowPassword((prev) => !prev)}
                     disabled={loading}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-white disabled:opacity-50"
+                    aria-pressed={showPassword}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 rounded-md text-slate-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50"
                   >
                     {showPassword ? (
                       <EyeOff size={19} />
@@ -204,7 +226,7 @@ export default function SignupPage() {
                   </button>
                 </div>
 
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-slate-400">
                   Password must contain at least 6 characters.
                 </p>
               </div>
@@ -214,7 +236,7 @@ export default function SignupPage() {
                 <div
                   role="alert"
                   aria-live="polite"
-                  className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
                 >
                   {message}
                 </div>
@@ -245,7 +267,7 @@ export default function SignupPage() {
 
             {/* Login link */}
             <div className="mt-7 text-center">
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-300">
                 Already have an account?{" "}
                 <Link
                   href="/login"
@@ -258,16 +280,16 @@ export default function SignupPage() {
           </div>
 
           {/* Security footer */}
-          <div className="flex items-center justify-center gap-2 border-t border-white/5 bg-white/[0.02] px-5 py-4">
+          <div className="flex items-center justify-center gap-2 border-t border-white/10 bg-white/[0.03] px-5 py-4">
             <ShieldCheck size={16} className="text-emerald-400" />
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-400">
               Secure authentication · Welcome to ChatSphere
             </span>
           </div>
         </div>
 
         {/* Footer */}
-        <p className="mt-7 text-center text-xs text-slate-600">
+        <p className="mt-7 text-center text-xs text-slate-500">
           © 2026 ChatSphere. All rights reserved.
         </p>
 

@@ -1,10 +1,19 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, MessageCircle, LockKeyhole, Mail, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  MessageCircle,
+  LockKeyhole,
+  Mail,
+  ArrowRight,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import { apiRequest } from "@/lib/api";
 
 export default function LoginPage() {
@@ -16,7 +25,7 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (loading) return;
@@ -43,12 +52,24 @@ export default function LoginPage() {
       router.replace("/chat");
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Unable to login. Please try again."
+        error instanceof Error
+          ? error.message
+          : "Unable to login. Please try again."
       );
     } finally {
       setLoading(false);
     }
   }
+
+  const inputClass =
+    "h-13 w-full rounded-xl border border-slate-600 bg-[#080d18] pl-12 pr-4 text-sm font-medium text-white outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 disabled:opacity-60";
+
+  const inputStyle = {
+    color: "#ffffff",
+    WebkitTextFillColor: "#ffffff",
+    caretColor: "#60a5fa",
+    colorScheme: "dark" as const,
+  };
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080d18] px-4 py-10 text-white selection:bg-blue-500/30">
@@ -74,7 +95,7 @@ export default function LoginPage() {
         </Link>
 
         {/* Login card */}
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/90 shadow-2xl shadow-black/40 backdrop-blur-xl">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#111827]/95 shadow-2xl shadow-black/40 backdrop-blur-xl">
 
           <div className="p-7 sm:p-9">
 
@@ -88,7 +109,7 @@ export default function LoginPage() {
                 Welcome back
               </h1>
 
-              <p className="mt-3 text-sm leading-6 text-slate-400">
+              <p className="mt-3 text-sm leading-6 text-slate-300">
                 Sign in to continue your conversations and stay connected.
               </p>
             </div>
@@ -100,7 +121,7 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-semibold text-slate-200"
                 >
                   Email address
                 </label>
@@ -108,7 +129,7 @@ export default function LoginPage() {
                 <div className="relative">
                   <Mail
                     size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                   />
 
                   <input
@@ -120,7 +141,8 @@ export default function LoginPage() {
                     autoComplete="email"
                     required
                     disabled={loading}
-                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-4 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                    className={inputClass}
+                    style={inputStyle}
                   />
                 </div>
               </div>
@@ -129,7 +151,7 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-2 block text-sm font-medium text-slate-300"
+                  className="mb-2 block text-sm font-semibold text-slate-200"
                 >
                   Password
                 </label>
@@ -137,7 +159,7 @@ export default function LoginPage() {
                 <div className="relative">
                   <LockKeyhole
                     size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                   />
 
                   <input
@@ -149,7 +171,8 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     required
                     disabled={loading}
-                    className="h-13 w-full rounded-xl border border-slate-700/80 bg-[#080d18] pl-12 pr-12 text-sm text-white outline-none transition placeholder:text-slate-600 hover:border-slate-600 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+                    className="h-13 w-full rounded-xl border border-slate-600 bg-[#080d18] pl-12 pr-12 text-base font-semibold tracking-wider text-white outline-none transition placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 disabled:opacity-60"
+                    style={inputStyle}
                   />
 
                   <button
@@ -157,7 +180,8 @@ export default function LoginPage() {
                     onClick={() => setShowPassword((prev) => !prev)}
                     disabled={loading}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-white disabled:opacity-50"
+                    aria-pressed={showPassword}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 rounded-md text-slate-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50"
                   >
                     {showPassword ? (
                       <EyeOff size={19} />
@@ -173,7 +197,7 @@ export default function LoginPage() {
                 <div
                   role="alert"
                   aria-live="polite"
-                  className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
                 >
                   {message}
                 </div>
@@ -204,7 +228,7 @@ export default function LoginPage() {
 
             {/* Signup */}
             <div className="mt-7 text-center">
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-300">
                 Don&apos;t have an account?{" "}
                 <Link
                   href="/signup"
@@ -217,16 +241,16 @@ export default function LoginPage() {
           </div>
 
           {/* Security footer */}
-          <div className="flex items-center justify-center gap-2 border-t border-white/5 bg-white/[0.02] px-5 py-4">
+          <div className="flex items-center justify-center gap-2 border-t border-white/10 bg-white/[0.03] px-5 py-4">
             <ShieldCheck size={16} className="text-emerald-400" />
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-400">
               Secure authentication · Your conversations stay yours
             </span>
           </div>
         </div>
 
         {/* Bottom footer */}
-        <p className="mt-7 text-center text-xs text-slate-600">
+        <p className="mt-7 text-center text-xs text-slate-500">
           © 2026 ChatSphere. All rights reserved.
         </p>
 

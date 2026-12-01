@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import {
   Camera,
@@ -30,6 +30,35 @@ export default function ProfileSection({
   handleAvatarUpload,
 }: ProfileSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  // Close profile when clicking outside
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen]);
 
   const avatarUrl = currentAvatarUrl
     ? currentAvatarUrl.startsWith("http")
@@ -38,13 +67,16 @@ export default function ProfileSection({
     : null;
 
   return (
-    <div className="border-b border-[var(--border)] px-3 py-3">
-
+    <div
+      ref={profileRef}
+      className="border-b border-[var(--border)] px-3 py-3"
+    >
       {/* Profile Toggle */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
+        aria-haspopup="true"
         className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-[var(--surface-hover)]"
       >
         {/* Avatar */}
@@ -83,8 +115,7 @@ export default function ProfileSection({
 
       {/* Expandable Profile Details */}
       {isOpen && (
-        <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 animate-in fade-in slide-in-from-top-1 duration-200">
-
+        <div className="mt-2 animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)]">
               <UserRound size={19} />
@@ -94,6 +125,7 @@ export default function ProfileSection({
               <p className="text-xs text-[var(--muted)]">
                 Account name
               </p>
+
               <p className="truncate text-sm font-medium text-[var(--foreground)]">
                 {userName}
               </p>
