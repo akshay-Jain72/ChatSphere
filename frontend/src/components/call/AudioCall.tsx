@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import socket from "@/lib/socket";
+import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
 
 type AudioCallProps = {
   currentUserId: string;
@@ -361,9 +362,20 @@ export default function AudioCall({
     };
   }, [currentUserId, createPeer, cleanupCall]);
 
- if (status === "idle" && !error) {
-  return <audio ref={remoteAudioRef} autoPlay className="hidden" />;
-}
+  if (status === "idle" && !error) {
+    return <audio ref={remoteAudioRef} autoPlay className="hidden" />;
+  }
+
+  const isIncoming = status === "incoming";
+  const isConnected = status === "connected";
+
+  const callTitle = isIncoming
+    ? "Incoming Audio Call"
+    : status === "calling"
+      ? "Calling..."
+      : isConnected
+        ? "Audio Call"
+        : "Connecting...";
 
   return (
     <>
@@ -373,90 +385,173 @@ export default function AudioCall({
         role="dialog"
         aria-modal="true"
         aria-label="Audio call controls"
-        className="fixed inset-x-3 bottom-3 z-50 mx-auto w-auto max-w-sm rounded-2xl border border-gray-700 bg-[#17232b] p-4 text-white shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[360px] sm:p-5"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[#050b12]/90 p-4 backdrop-blur-xl"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-base font-semibold sm:text-lg">
-              {status === "incoming"
-                ? "Incoming audio call"
-                : status === "calling"
-                  ? "Calling..."
-                  : status === "connected"
-                    ? "Call connected"
-                    : "Connecting call..."}
-            </h3>
+        <div className="relative w-full max-w-md overflow-hidden rounded-[32px] border border-white/10 bg-gradient-to-b from-[#172638] via-[#101d2c] to-[#0a1420] px-6 py-10 text-white shadow-[0_25px_100px_rgba(0,0,0,0.65)] sm:px-10">
 
-            <p className="mt-2 break-all text-sm text-gray-300">
-              {status === "incoming"
-                ? `Caller ID: ${callerId}`
-                : otherUserName}
-            </p>
+          {/* Background decoration */}
+          <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-purple-500/10 blur-3xl" />
+
+          {/* Header */}
+          <div className="relative text-center">
+            <div className="mb-2 flex items-center justify-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-green-400" />
+              <span className="text-xs font-semibold uppercase tracking-[3px] text-gray-400">
+                ChatSphere Call
+              </span>
+            </div>
+
+            <h2 className="text-xl font-semibold tracking-wide sm:text-2xl">
+              {callTitle}
+            </h2>
           </div>
 
-          <span
-            className={`mt-1 h-3 w-3 shrink-0 rounded-full ${
-              status === "connected"
-                ? "bg-green-500"
-                : status === "incoming"
-                  ? "bg-yellow-400"
-                  : "animate-pulse bg-blue-400"
-            }`}
-          />
-        </div>
+          {/* Avatar */}
+          <div className="relative my-12 flex justify-center">
+            {(status === "calling" ||
+              status === "incoming" ||
+              status === "connecting") && (
+              <>
+                <div className="absolute h-36 w-36 animate-ping rounded-full border border-blue-400/20" />
+                <div className="absolute h-44 w-44 rounded-full border border-blue-400/10" />
+              </>
+            )}
 
-        {error && (
-          <p className="mt-3 break-words rounded-lg bg-red-500/10 p-3 text-sm text-red-300">
-            {error}
-          </p>
-        )}
+            <div className="relative flex h-32 w-32 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-blue-400 via-indigo-500 to-purple-600 text-5xl font-bold shadow-[0_0_60px_rgba(79,70,229,0.35)] sm:h-36 sm:w-36">
+              {isIncoming
+                ? callerId.charAt(0).toUpperCase()
+                : otherUserName.charAt(0).toUpperCase()}
+            </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          {status === "incoming" ? (
-            <>
-              <button
-                type="button"
-                onClick={acceptCall}
-                className="min-h-11 rounded-xl bg-green-600 px-3 py-2 text-sm font-semibold transition hover:bg-green-700 active:scale-95"
-              >
-                Accept
-              </button>
+            {isConnected && (
+              <span className="absolute bottom-1 right-[calc(50%-55px)] h-5 w-5 rounded-full border-4 border-[#142235] bg-green-400" />
+            )}
+          </div>
 
-              <button
-                type="button"
-                onClick={rejectCall}
-                className="min-h-11 rounded-xl bg-red-600 px-3 py-2 text-sm font-semibold transition hover:bg-red-700 active:scale-95"
-              >
-                Reject
-              </button>
-            </>
-          ) : (
-            <>
-              {status === "connected" ? (
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  className="min-h-11 rounded-xl bg-gray-600 px-3 py-2 text-sm font-semibold transition hover:bg-gray-500 active:scale-95"
-                >
-                  {muted ? "Unmute" : "Mute"}
-                </button>
-              ) : (
-                <div className="flex min-h-11 items-center justify-center text-xs text-gray-400">
-                  Please wait...
-                </div>
-              )}
+          {/* User details */}
+          <div className="relative text-center">
+            <h3 className="break-words text-2xl font-bold sm:text-3xl">
+              {isIncoming ? "Incoming caller" : otherUserName}
+            </h3>
 
-              <button
-                type="button"
-                onClick={endCall}
-                className="min-h-11 rounded-xl bg-red-600 px-3 py-2 text-sm font-semibold transition hover:bg-red-700 active:scale-95"
-              >
-                End Call
-              </button>
-            </>
+            <p className="mt-3 text-sm font-medium text-gray-400">
+              {isIncoming
+                ? "Someone is calling you"
+                : status === "calling"
+                  ? "Waiting for them to answer..."
+                  : isConnected
+                    ? "You are connected"
+                    : "Establishing secure connection..."}
+            </p>
+
+            {isIncoming && (
+              <p className="mt-2 break-all text-xs text-gray-500">
+                {callerId}
+              </p>
+            )}
+          </div>
+
+          {/* Audio visualizer */}
+          <div className="my-9 flex h-10 items-center justify-center gap-1.5">
+            {Array.from({ length: 19 }).map((_, index) => (
+              <span
+                key={index}
+                className={`w-1 rounded-full bg-gradient-to-t from-blue-500 to-purple-400 ${
+                  isConnected ? "animate-pulse" : ""
+                }`}
+                style={{
+                  height: `${10 + ((index * 17) % 25)}px`,
+                  animationDelay: `${index * 70}ms`,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Error */}
+          {error && (
+            <div className="relative mb-6 rounded-2xl border border-red-500/20 bg-red-500/10 p-3 text-center text-sm text-red-300">
+              {error}
+            </div>
           )}
+
+          {/* Call controls */}
+          <div className="relative flex items-center justify-center gap-8">
+
+            {isIncoming ? (
+              <>
+                <div className="flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={rejectCall}
+                    aria-label="Reject call"
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500 shadow-lg shadow-red-500/25 transition hover:scale-110 hover:bg-red-600 active:scale-95"
+                  >
+                    <PhoneOff size={27} />
+                  </button>
+                  <span className="text-xs font-medium text-gray-400">
+                    Decline
+                  </span>
+                </div>
+
+                <div className="flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={acceptCall}
+                    aria-label="Accept call"
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500 shadow-lg shadow-green-500/25 transition hover:scale-110 hover:bg-green-600 active:scale-95"
+                  >
+                    <Phone size={27} />
+                  </button>
+                  <span className="text-xs font-medium text-gray-400">
+                    Accept
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    disabled={!isConnected}
+                    aria-label={muted ? "Unmute microphone" : "Mute microphone"}
+                    className={`flex h-16 w-16 items-center justify-center rounded-full border transition active:scale-95 ${
+                      muted
+                        ? "border-blue-400 bg-blue-500 text-white shadow-lg shadow-blue-500/20"
+                        : "border-white/10 bg-white/10 text-white hover:bg-white/20"
+                    } disabled:cursor-not-allowed disabled:opacity-40`}
+                  >
+                    {muted ? <MicOff size={25} /> : <Mic size={25} />}
+                  </button>
+                  <span className="text-xs font-medium text-gray-400">
+                  {muted ? "Muted" : "Microphone"}
+                  </span>
+                </div>
+
+                <div className="flex flex-col items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={endCall}
+                    aria-label="End call"
+                    className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-red-500 shadow-xl shadow-red-500/30 transition hover:scale-110 hover:bg-red-600 active:scale-95"
+                  >
+                    <PhoneOff size={29} />
+                  </button>
+                  <span className="text-xs font-medium text-gray-400">
+                    End Call
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          <p className="relative mt-10 text-center text-[11px] tracking-wide text-gray-500">
+            ChatSphere · Private Audio Calling
+          </p>
         </div>
       </div>
     </>
   );
+
 }

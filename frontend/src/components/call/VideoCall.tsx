@@ -3,6 +3,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import socket from "@/lib/socket";
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  Phone,
+  PhoneOff,
+  X,
+} from "lucide-react";
 
 type VideoCallProps = {
   currentUserId: string;
@@ -471,84 +480,166 @@ export default function VideoCall({
     return null;
   }
 
-  const displayName =
-    status === "incoming" ? "Incoming caller" : otherUserName || "User";
+  const isIncoming = status === "incoming";
+  const isActive = status === "active";
+
+  const displayName = isIncoming
+    ? "Incoming caller"
+    : otherUserName || "User";
+
+  const statusText =
+    status === "incoming"
+      ? "Incoming video call"
+      : status === "outgoing"
+        ? "Calling..."
+        : isActive
+          ? "Connected"
+          : "Establishing connection...";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 sm:p-6">
-      <div className="flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-gray-950 text-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-          <div>
-            <h2 className="font-semibold">Video Call</h2>
-            <p className="text-xs text-gray-400">
-              {status === "incoming"
-                ? "Incoming video call"
-                : status === "outgoing"
-                  ? "Calling..."
-                  : status === "active"
-                    ? "Connected"
-                    : "Connecting..."}
-            </p>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Video call"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#030712]/95 p-2 backdrop-blur-xl sm:p-5"
+    >
+      <div className="relative flex h-full max-h-[950px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b1220] shadow-[0_25px_100px_rgba(0,0,0,0.7)] sm:rounded-[28px]">
+        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-blue-600/10 blur-[100px]" />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-purple-600/10 blur-[100px]" />
+
+        {/* Header */}
+        <div className="relative z-20 flex items-center justify-between border-b border-white/10 bg-[#101827]/90 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg shadow-blue-500/20">
+              <Video size={19} />
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold text-white sm:text-base">
+                {isIncoming ? "Incoming Video Call" : displayName}
+              </h2>
+
+              <div className="mt-1 flex items-center gap-2">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isActive
+                      ? "bg-green-400"
+                      : isIncoming
+                        ? "animate-pulse bg-blue-400"
+                        : "animate-pulse bg-yellow-400"
+                  }`}
+                />
+                <p className="text-xs text-gray-400">{statusText}</p>
+              </div>
+            </div>
           </div>
 
           <button
+            type="button"
             onClick={() => finishCall()}
-            className="rounded-full px-3 py-2 text-sm text-red-400 hover:bg-white/10"
+            aria-label="Close video call"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-300 transition hover:bg-red-500/20 hover:text-red-400"
           >
-            Close
+            <X size={20} />
           </button>
         </div>
 
-        {status === "incoming" ? (
-          <div className="flex min-h-[280px] flex-1 flex-col items-center justify-center gap-5 p-8">
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-600 text-3xl">
-              {displayName.charAt(0).toUpperCase()}
+        {/* Incoming call screen */}
+        {isIncoming ? (
+          <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-5 py-10 text-white">
+            <div className="pointer-events-none absolute h-72 w-72 animate-pulse rounded-full bg-blue-500/10 blur-3xl" />
+
+            <div className="relative mb-8 flex items-center justify-center">
+              <div className="absolute h-40 w-40 animate-ping rounded-full border border-blue-400/20" />
+              <div className="absolute h-48 w-48 rounded-full border border-blue-400/10" />
+
+              <div className="relative flex h-32 w-32 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-blue-400 via-indigo-500 to-purple-600 text-5xl font-bold shadow-[0_0_70px_rgba(79,70,229,0.3)]">
+                {displayName.charAt(0).toUpperCase()}
+              </div>
             </div>
 
-            <div className="text-center">
-              <h3 className="text-xl font-semibold">Incoming Video Call</h3>
-              <p className="mt-1 text-sm text-gray-400">
-                User ID: {callerId}
+            <div className="relative text-center">
+              <h3 className="text-2xl font-bold sm:text-3xl">
+                Incoming Video Call
+              </h3>
+              <p className="mt-3 text-sm text-gray-400">
+                Someone is calling you
+              </p>
+              <p className="mt-2 break-all text-xs text-gray-500">
+                {callerId}
               </p>
             </div>
 
-            <div className="flex gap-5">
-              <button
-                onClick={rejectCall}
-                className="rounded-full bg-red-600 px-6 py-3 font-medium hover:bg-red-700"
-              >
-                Reject
-              </button>
+            <div className="relative mt-12 flex items-center justify-center gap-12">
+              <div className="flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  onClick={rejectCall}
+                  aria-label="Reject call"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500 text-white shadow-lg shadow-red-500/30 transition hover:scale-110 hover:bg-red-600 active:scale-95"
+                >
+                  <PhoneOff size={27} />
+                </button>
+                <span className="text-xs font-medium text-gray-400">
+                  Decline
+                </span>
+              </div>
 
-              <button
-                onClick={acceptCall}
-                className="rounded-full bg-green-600 px-6 py-3 font-medium hover:bg-green-700"
-              >
-                Accept
-              </button>
+              <div className="flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  onClick={acceptCall}
+                  aria-label="Accept call"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500 text-white shadow-lg shadow-green-500/30 transition hover:scale-110 hover:bg-green-600 active:scale-95"
+                >
+                  <Phone size={27} />
+                </button>
+                <span className="text-xs font-medium text-gray-400">
+                  Accept
+                </span>
+              </div>
             </div>
           </div>
         ) : (
           <>
-            <div className="relative flex min-h-[260px] flex-1 items-center justify-center bg-black p-2 sm:min-h-[420px]">
+            {/* Video area */}
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-black">
               {remoteStream ? (
                 <video
                   ref={remoteVideoRef}
                   autoPlay
                   playsInline
-                  className="h-full max-h-[65vh] w-full rounded-xl object-contain"
+                  className="h-full w-full object-contain"
                 />
               ) : (
-                <div className="text-center text-gray-400">
-                  <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gray-800 text-2xl">
+                <div className="flex flex-col items-center justify-center px-5 text-center text-white">
+                  <div className="mb-5 flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-gradient-to-br from-blue-500/30 to-purple-600/30 text-4xl font-bold shadow-[0_0_50px_rgba(79,70,229,0.15)]">
                     {displayName.charAt(0).toUpperCase()}
                   </div>
-                  <p>{displayName}</p>
-                  <p className="mt-1 text-sm">Waiting for video...</p>
+
+                  <h3 className="text-xl font-semibold">{displayName}</h3>
+                  <p className="mt-2 text-sm text-gray-400">
+                    {status === "outgoing"
+                      ? "Waiting for them to answer..."
+                      : "Connecting video..."}
+                  </p>
+
+                  <div className="mt-6 flex items-center gap-1.5">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <span
+                        key={index}
+                        className="h-2 w-2 animate-pulse rounded-full bg-blue-400"
+                        style={{
+                          animationDelay: `${index * 150}ms`,
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
 
-              <div className="absolute bottom-4 right-4 h-28 w-40 overflow-hidden rounded-xl border border-white/30 bg-gray-800 shadow-lg sm:h-36 sm:w-52">
+              {/* Local video */}
+              <div className="absolute bottom-4 right-3 h-28 w-24 overflow-hidden rounded-2xl border border-white/20 bg-[#172033] shadow-2xl sm:bottom-6 sm:right-6 sm:h-40 sm:w-56">
                 {localStream && !cameraOff ? (
                   <video
                     ref={localVideoRef}
@@ -558,53 +649,100 @@ export default function VideoCall({
                     className="h-full w-full -scale-x-100 object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-gray-300">
-                    Camera off
+                  <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-400">
+                    <VideoOff size={23} />
+                    <span className="text-[10px] font-medium sm:text-xs">
+                      Camera off
+                    </span>
                   </div>
                 )}
+
+                <div className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-1 text-[10px] text-white backdrop-blur-sm">
+                  You
+                </div>
               </div>
+
+              {isActive && (
+                <div className="absolute left-3 top-4 flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-2 text-xs text-white backdrop-blur-md sm:left-6 sm:top-6">
+                  <span className="h-2 w-2 rounded-full bg-green-400" />
+                  Connected
+                </div>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/10 p-4">
-              <button
-                onClick={toggleMic}
-                disabled={!localStream}
-                className={`rounded-full px-5 py-3 text-sm font-medium disabled:opacity-40 ${
-                  micOff ? "bg-red-600" : "bg-gray-700 hover:bg-gray-600"
-                }`}
-              >
-                {micOff ? "Unmute" : "Mute"}
-              </button>
+            {/* Call controls */}
+            <div className="relative z-20 border-t border-white/10 bg-[#101827]/95 px-3 py-5 sm:px-6 sm:py-6">
+              <div className="flex items-center justify-center gap-5 sm:gap-10">
+                <div className="flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleMic}
+                    disabled={!localStream}
+                    aria-label={micOff ? "Unmute microphone" : "Mute microphone"}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-14 sm:w-14 ${
+                      micOff
+                        ? "border-red-400/30 bg-red-500 text-white shadow-lg shadow-red-500/20"
+                        : "border-white/10 bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {micOff ? <MicOff size={22} /> : <Mic size={22} />}
+                  </button>
+                  <span className="text-[10px] font-medium text-gray-400 sm:text-xs">
+                    {micOff ? "Unmute" : "Mute"}
+                  </span>
+                </div>
 
-              <button
-                onClick={toggleCamera}
-                disabled={!localStream}
-                className={`rounded-full px-5 py-3 text-sm font-medium disabled:opacity-40 ${
-                  cameraOff
-                    ? "bg-red-600"
-                    : "bg-gray-700 hover:bg-gray-600"
-                }`}
-              >
-                {cameraOff ? "Camera On" : "Camera Off"}
-              </button>
+                <div className="flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => finishCall()}
+                    aria-label="End call"
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500 text-white shadow-xl shadow-red-500/30 transition hover:scale-110 hover:bg-red-600 active:scale-95 sm:h-[72px] sm:w-[72px]"
+                  >
+                    <PhoneOff size={28} />
+                  </button>
+                  <span className="text-[10px] font-medium text-gray-400 sm:text-xs">
+                    End Call
+                  </span>
+                </div>
 
-              <button
-                onClick={() => finishCall()}
-                className="rounded-full bg-red-600 px-6 py-3 text-sm font-semibold hover:bg-red-700"
-              >
-                End Call
-              </button>
+                <div className="flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleCamera}
+                    disabled={!localStream}
+                    aria-label={cameraOff ? "Turn camera on" : "Turn camera off"}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:h-14 sm:w-14 ${
+                      cameraOff
+                        ? "border-red-400/30 bg-red-500 text-white shadow-lg shadow-red-500/20"
+                        : "border-white/10 bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {cameraOff ? <VideoOff size={22} /> : <Video size={22} />}
+                  </button>
+                  <span className="text-[10px] font-medium text-gray-400 sm:text-xs">
+                    {cameraOff ? "Camera On" : "Camera Off"}
+                  </span>
+                </div>
+              </div>
+
+              <p className="mt-5 text-center text-[10px] tracking-wide text-gray-500">
+                ChatSphere · Private Video Calling
+              </p>
             </div>
           </>
         )}
 
+        {/* Error message */}
         {error && (
-          <div className="border-t border-red-500/30 bg-red-950/60 px-4 py-3 text-center text-sm text-red-300">
-            {error}
+          <div className="relative z-30 flex items-center justify-center gap-2 border-t border-red-500/20 bg-red-950/70 px-4 py-3 text-center text-xs text-red-300 sm:text-sm">
+            <span className="min-w-0 break-words">{error}</span>
+
             {status === "idle" && (
               <button
+                type="button"
                 onClick={() => setError("")}
-                className="ml-3 underline"
+                className="shrink-0 rounded-lg px-2 py-1 font-semibold text-red-200 underline underline-offset-2 hover:text-white"
               >
                 Dismiss
               </button>
