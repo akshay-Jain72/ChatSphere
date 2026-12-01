@@ -37,6 +37,7 @@ type GroupChatProps = {
   onAddMember: () => void;
   onManageMembers: () => void;
   getSenderName: (senderId: string) => string;
+  onBack: () => void;
 };
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -81,6 +82,7 @@ export default function GroupChat({
   onAddMember,
   onManageMembers,
   getSenderName,
+  onBack,
 }: GroupChatProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -160,7 +162,7 @@ export default function GroupChat({
     }
   };
 
-    const handleVoiceSend = async (audio: Blob) => {
+  const handleVoiceSend = async (audio: Blob) => {
     setUploadError("");
 
     const formData = new FormData();
@@ -194,7 +196,7 @@ export default function GroupChat({
   };
 
   return (
-   <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-900 text-white">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-900 text-white">
       <GroupHeader
         group={group}
         currentUserId={currentUserId}
@@ -203,13 +205,15 @@ export default function GroupChat({
         handleGroupAvatarUpload={handleGroupAvatarUpload}
         onAddMember={onAddMember}
         onManageMembers={onManageMembers}
+        onBack={onBack}
       />
 
-            <GroupCall
+      <GroupCall
         groupId={group.id}
         groupName={group.name}
         currentUserId={currentUserId}
       />
+
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <MessageList
           messages={messages}
@@ -283,13 +287,13 @@ export default function GroupChat({
           </button>
         </div>
       )}
+
       <MessageInput
         message={message}
         setMessage={setMessage}
         onSend={handleSend}
         onVoiceSend={handleVoiceSend}
         sending={sending || uploading}
-
         onFileSelect={handleMediaUpload}
         uploading={uploading}
         placeholder={

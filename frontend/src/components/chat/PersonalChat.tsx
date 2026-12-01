@@ -7,6 +7,7 @@ import type { Chat, Message } from "../types";
 import { apiRequest, apiUpload } from "@/lib/api";
 import MessageList from "./MessageList";
 import MessageInput from "./MessageInput";
+import { ArrowLeft } from "lucide-react";
 
 type PersonalChatProps = {
   chat: Chat;
@@ -25,6 +26,7 @@ type PersonalChatProps = {
   onReact: (messageId: string, emoji: string) => void;
   onlineUserIds: string[];
   typing?: boolean;
+  onBack: () => void;
 };
 
 const BACKEND_URL = (
@@ -69,6 +71,7 @@ export default function PersonalChat({
   onReact,
   onlineUserIds,
   typing = false,
+  onBack,
 }: PersonalChatProps) {
   const isOnline = onlineUserIds.includes(chat.id);
 
@@ -175,15 +178,15 @@ export default function PersonalChat({
     }
   };
 
-    const handleVoiceSend = async (audio: Blob) => {
+  const handleVoiceSend = async (audio: Blob) => {
     setUploadError("");
 
     const formData = new FormData();
     const extension = audio.type.includes("mp4")
-  ? "m4a"
-  : audio.type.includes("ogg")
-    ? "ogg"
-    : "webm";
+      ? "m4a"
+      : audio.type.includes("ogg")
+        ? "ogg"
+        : "webm";
 
     formData.append("file", audio, `voice-message.${extension}`);
     formData.append("receiverId", chat.id);
@@ -215,14 +218,24 @@ export default function PersonalChat({
       {/* Chat Header */}
       <header className="z-10 flex w-full shrink-0 items-center gap-3 border-b border-slate-800 bg-slate-950 px-3 py-3 sm:px-5 md:px-6">
 
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to People"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-white md:hidden"
+        >
+          <ArrowLeft size={22} />
+        </button>
+
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-700 font-semibold sm:h-11 sm:w-11">
           {chat.avatarUrl ? (
             <img
-             src={
-  chat.avatarUrl.startsWith("http")
-    ? chat.avatarUrl
-    : `${BACKEND_URL}${chat.avatarUrl}`
-}
+              src={
+                chat.avatarUrl.startsWith("http")
+                  ? chat.avatarUrl
+                  : `${BACKEND_URL}${chat.avatarUrl}`
+              }
               alt={chat.name}
               className="h-full w-full object-cover"
             />
@@ -258,7 +271,8 @@ export default function PersonalChat({
             )}
           </p>
         </div>
-               <div className="flex shrink-0 items-center gap-2">
+
+        <div className="flex shrink-0 items-center gap-2">
           {/* Audio Call */}
           <button
             type="button"
@@ -297,28 +311,25 @@ export default function PersonalChat({
         </div>
       </header>
 
-   {/* Messages */}
-<div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
-  <MessageList
-    messages={messages}
-    currentUserId={currentUserId}
-    messagesLoading={messagesLoading}
-    openDeleteMenu={openDeleteMenu}
-    setOpenDeleteMenu={setOpenDeleteMenu}
-    onDeleteForMe={onDeleteForMe}
-    onDeleteForEveryone={onDeleteForEveryone}
-    onEdit={onEdit}
-    onReply={(msg) => setReplyTo(msg as Message)}
-    onReact={onReact}
-  />
-</div>
-
-     
+      {/* Messages */}
+      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
+        <MessageList
+          messages={messages}
+          currentUserId={currentUserId}
+          messagesLoading={messagesLoading}
+          openDeleteMenu={openDeleteMenu}
+          setOpenDeleteMenu={setOpenDeleteMenu}
+          onDeleteForMe={onDeleteForMe}
+          onDeleteForEveryone={onDeleteForEveryone}
+          onEdit={onEdit}
+          onReply={(msg) => setReplyTo(msg as Message)}
+          onReact={onReact}
+        />
+      </div>
 
       {/* Reply Preview */}
       {replyTo && (
         <div className="mx-2 flex min-w-0 shrink-0 items-center justify-between gap-2 rounded-t-xl border border-slate-700 bg-slate-800 px-3 py-2 sm:mx-3 sm:px-4">
-
           <div className="min-w-0 flex-1 border-l-4 border-blue-400 pl-3">
             <p className="text-xs font-semibold text-blue-300">
               Replying to{" "}
@@ -357,7 +368,7 @@ export default function PersonalChat({
 
       {/* Message Input */}
       <div className="z-10 w-full shrink-0 border-t border-slate-800 bg-slate-950 pb-[env(safe-area-inset-bottom)]">
-               <MessageInput
+        <MessageInput
           message={message}
           setMessage={setMessage}
           onSend={handleSend}

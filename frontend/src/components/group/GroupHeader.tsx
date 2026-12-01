@@ -11,6 +11,7 @@ import {
   UserPlus,
   Users,
   LoaderCircle,
+  ArrowLeft,
 } from "lucide-react";
 
 const API_BASE_URL = (
@@ -25,6 +26,7 @@ type GroupHeaderProps = {
   handleGroupAvatarUpload: (event: ChangeEvent<HTMLInputElement>) => void;
   onAddMember: () => void;
   onManageMembers: () => void;
+  onBack: () => void;
 };
 
 export default function GroupHeader({
@@ -35,6 +37,7 @@ export default function GroupHeader({
   handleGroupAvatarUpload,
   onAddMember,
   onManageMembers,
+  onBack,
 }: GroupHeaderProps) {
   const currentMember = group.members?.find(
     (member) => member.userId === currentUserId
@@ -67,6 +70,17 @@ export default function GroupHeader({
 
       {/* Group Information */}
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to People"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-white md:hidden"
+        >
+          <ArrowLeft size={22} />
+        </button>
+
         <div className="relative shrink-0 rounded-2xl bg-gradient-to-br from-violet-500 via-blue-500 to-cyan-400 p-[2px] shadow-lg shadow-blue-500/10">
           <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[14px] bg-slate-800 text-lg font-bold text-white sm:h-12 sm:w-12">
             {group.avatarUrl ? (

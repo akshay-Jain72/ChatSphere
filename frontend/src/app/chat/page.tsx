@@ -963,6 +963,42 @@ void Promise.all(
     }
   };
 
+  const backToPeople = useCallback(() => {
+  setSelectedChat(null);
+  setSelectedGroup(null);
+  setMessages([]);
+  setGroupMessages([]);
+  setMessage("");
+  setGroupMessage("");
+  setTypingUserId(null);
+  setOpenDeleteMenu(null);
+}, []);
+
+useEffect(() => {
+  if (!currentUserId) return;
+
+  window.history.pushState(
+    { chatsphere: true },
+    "",
+    window.location.href
+  );
+
+  const handleBrowserBack = () => {
+    backToPeople();
+
+    window.history.pushState(
+      { chatsphere: true },
+      "",
+      window.location.href
+    );
+  };
+
+  window.addEventListener("popstate", handleBrowserBack);
+
+  return () => {
+    window.removeEventListener("popstate", handleBrowserBack);
+  };
+}, [currentUserId, backToPeople]);
   // -----------------------------
   // Personal chat typing
   // -----------------------------
@@ -1678,6 +1714,7 @@ const handleGroupMessageReaction = async (
         {selectedGroup ? (
           <GroupChat
   group={selectedGroup}
+  onBack={backToPeople}
   messages={groupMessages}
   currentUserId={currentUserId}
   messagesLoading={messagesLoading}
@@ -1715,6 +1752,7 @@ const handleGroupMessageReaction = async (
             sending={sending}
             onSend={sendMessage}
             openDeleteMenu={openDeleteMenu}
+            onBack={backToPeople}
             
             setOpenDeleteMenu={setOpenDeleteMenu}
             onDeleteForMe={(messageId) =>

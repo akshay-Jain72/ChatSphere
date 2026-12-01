@@ -4,6 +4,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import socket from "@/lib/socket";
 
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  PhoneOff,
+  Phone,
+  Users,
+  X,
+  Volume2,
+} from "lucide-react";
+
 type GroupCallProps = {
   groupId: string;
   groupName: string;
@@ -467,16 +479,32 @@ export default function GroupCall({
   if (!active && !incoming && !error) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 p-4">
-          <div>
-            <h2 className="font-semibold">{groupName}</h2>
-            <p className="text-xs text-slate-400">
-              {incoming
-                ? `Incoming group ${incoming} call`
-                : `${mode === "video" ? "Video" : "Audio"} group call`}
-            </p>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050816] text-white">
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-gradient-to-br from-slate-950 via-[#10172d] to-[#080b16]">
+
+        {/* Background decoration */}
+        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-blue-600/10 blur-[100px]" />
+        <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-purple-600/10 blur-[100px]" />
+
+        {/* Header */}
+        <header className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/15 text-blue-300">
+              <Users size={21} />
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-bold sm:text-lg">
+                {groupName}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {incoming
+                  ? `Incoming group ${incoming} call`
+                  : active
+                    ? `${mode === "video" ? "Video" : "Audio"} call · ${participants.length + 1} participants`
+                    : "Group calling"}
+              </p>
+            </div>
           </div>
 
           <button
@@ -485,154 +513,269 @@ export default function GroupCall({
               stopCall();
               setError("");
             }}
-            className="rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-slate-800"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition hover:bg-white/10 hover:text-white"
             aria-label="Close call"
           >
-            ×
+            <X size={20} />
           </button>
-        </div>
+        </header>
 
+        {/* Incoming Call */}
         {incoming && !active && (
-          <div className="space-y-4 p-6 text-center">
-            <p className="text-lg">
-              Someone started a group {incoming} call.
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 text-center">
+            <div className="relative mb-8">
+              <div className="absolute inset-0 animate-ping rounded-full bg-blue-500/20" />
+              <div className="relative flex h-32 w-32 items-center justify-center rounded-full border border-blue-400/30 bg-gradient-to-br from-blue-500/30 to-purple-600/30 shadow-2xl shadow-blue-500/20">
+                {incoming === "video" ? (
+                  <Video size={48} className="text-blue-200" />
+                ) : (
+                  <Phone size={48} className="text-blue-200" />
+                )}
+              </div>
+            </div>
+
+            <p className="mb-2 text-sm font-medium uppercase tracking-[0.25em] text-blue-300">
+              Incoming Group Call
             </p>
 
-            <div className="flex justify-center gap-3">
+            <h2 className="mb-3 text-3xl font-bold sm:text-4xl">
+              {groupName}
+            </h2>
+
+            <p className="mb-12 text-sm text-slate-400">
+              Someone started a group {incoming} call
+            </p>
+
+            <div className="flex w-full max-w-sm items-center justify-center gap-8">
               <button
                 type="button"
-                onClick={() => {
-                  setIncoming(null);
-                }}
-                className="rounded-xl bg-red-600 px-5 py-3 font-medium hover:bg-red-700"
+                onClick={() => setIncoming(null)}
+                className="flex flex-col items-center gap-3"
               >
-                Decline
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500 shadow-lg shadow-red-500/20 transition hover:scale-110 hover:bg-red-600">
+                  <PhoneOff size={25} />
+                </span>
+                <span className="text-sm font-medium text-slate-300">
+                  Decline
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => joinCall(incoming)}
-                className="rounded-xl bg-green-600 px-5 py-3 font-medium hover:bg-green-700"
+                className="flex flex-col items-center gap-3"
               >
-                Join Call
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/20 transition hover:scale-110 hover:bg-emerald-600">
+                  <Phone size={25} />
+                </span>
+                <span className="text-sm font-medium text-slate-300">
+                  Join Call
+                </span>
               </button>
             </div>
           </div>
         )}
 
+        {/* Error */}
         {error && (
-          <div className="p-5 text-center text-sm text-red-400">
-            {error}
-            <button
-              type="button"
-              onClick={() => setError("")}
-              className="ml-3 underline"
-            >
-              Dismiss
-            </button>
+          <div className="relative z-10 flex flex-1 items-center justify-center p-5">
+            <div className="w-full max-w-md rounded-3xl border border-red-500/20 bg-red-500/10 p-8 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+                <PhoneOff size={26} />
+              </div>
+
+              <h3 className="mb-2 text-lg font-bold">
+                Unable to connect
+              </h3>
+
+              <p className="text-sm text-red-300">{error}</p>
+
+              <button
+                type="button"
+                onClick={() => setError("")}
+                className="mt-6 rounded-xl bg-white/10 px-6 py-2.5 text-sm font-semibold transition hover:bg-white/20"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
+        {/* Active Call */}
         {active && (
           <>
-            <div className="grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2">
-              {mode === "video" && (
-                <div className="relative overflow-hidden rounded-xl bg-slate-800">
-                  <video
-                    autoPlay
-                    muted
-                    playsInline
-                    ref={(element) => {
-                      if (element && localStreamRef.current) {
-                        element.srcObject = localStreamRef.current;
-                      }
-                    }}
-                    className="aspect-video w-full object-cover"
-                  />
-                  <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs">
-                    You
-                  </span>
-                </div>
-              )}
+            <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-3 sm:p-6">
 
-              {participants.map((userId) => (
-                <div
-                  key={userId}
-                  className="relative overflow-hidden rounded-xl bg-slate-800"
-                >
+              <div className="mb-5 flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                <span className="text-xs font-medium text-slate-300">
+                  Connected
+                </span>
+                <span className="text-xs text-slate-500">•</span>
+                <span className="text-xs text-slate-300">
+                  {participants.length + 1} participants
+                </span>
+              </div>
+
+              <div className={`grid w-full max-w-6xl gap-3 sm:gap-4 ${
+                mode === "video"
+                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                  : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+              }`}>
+
+                {/* Local Participant */}
+                <div className={`relative overflow-hidden rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-900/50 to-slate-900 shadow-xl ${
+                  mode === "video" ? "aspect-video" : "aspect-square"
+                }`}>
                   {mode === "video" ? (
-                    <video
-                      autoPlay
-                      playsInline
-                      ref={(element) => {
-                        if (element) {
-                          videoRefs.current.set(userId, element);
-
-                          const stream = remoteStreamsRef.current.get(userId);
-                          if (stream) element.srcObject = stream;
-                        } else {
-                          videoRefs.current.delete(userId);
-                        }
-                      }}
-                      className="aspect-video w-full object-cover"
-                    />
+                    <>
+                      <video
+                        autoPlay
+                        muted
+                        playsInline
+                        ref={(element) => {
+                          if (element && localStreamRef.current) {
+                            element.srcObject = localStreamRef.current;
+                          }
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                      {cameraOff && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-slate-900">
+                          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-500/20 text-3xl font-bold text-blue-200">
+                            You
+                          </div>
+                        </div>
+                      )}
+                    </>
                   ) : (
-                    <div className="flex aspect-video items-center justify-center text-4xl">
-                      👤
+                    <div className="flex h-full flex-col items-center justify-center gap-3">
+                      <div className="flex h-20 w-20 items-center justify-center rounded-full border border-blue-300/20 bg-blue-500/20 text-3xl font-bold text-blue-200 sm:h-24 sm:w-24">
+                        You
+                      </div>
+                      <Volume2 size={18} className="text-blue-300" />
                     </div>
                   )}
 
-                  <audio
-                    autoPlay
-                    ref={(element) => {
-                      if (element) {
-                        audioRefs.current.set(userId, element);
-
-                        const stream = remoteStreamsRef.current.get(userId);
-                        if (stream) element.srcObject = stream;
-                      } else {
-                        audioRefs.current.delete(userId);
-                      }
-                    }}
-                  />
-
-                  <span className="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-xs">
-                    Participant {userId.slice(0, 6)}
-                  </span>
+                  <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg bg-black/60 px-3 py-1.5 backdrop-blur-md">
+                    <span className="text-xs font-semibold">You</span>
+                    {muted && <MicOff size={13} className="text-red-400" />}
+                  </div>
                 </div>
-              ))}
-            </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 p-4">
-              <button
-                type="button"
-                onClick={toggleMute}
-                className="rounded-full bg-slate-700 px-4 py-3 hover:bg-slate-600"
-              >
-                {muted ? "Unmute" : "Mute"}
-              </button>
+                {/* Remote Participants */}
+                {participants.map((userId) => (
+                  <div
+                    key={userId}
+                    className={`relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800 to-slate-950 shadow-xl ${
+                      mode === "video" ? "aspect-video" : "aspect-square"
+                    }`}
+                  >
+                    {mode === "video" ? (
+                      <video
+                        autoPlay
+                        playsInline
+                        ref={(element) => {
+                          if (element) {
+                            videoRefs.current.set(userId, element);
+                            const stream = remoteStreamsRef.current.get(userId);
+                            if (stream) element.srcObject = stream;
+                          } else {
+                            videoRefs.current.delete(userId);
+                          }
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full flex-col items-center justify-center gap-3">
+                        <div className="flex h-20 w-20 items-center justify-center rounded-full border border-purple-300/20 bg-purple-500/20 text-3xl font-bold text-purple-200 sm:h-24 sm:w-24">
+                          {userId.slice(0, 1).toUpperCase()}
+                        </div>
+                        <Volume2 size={18} className="text-purple-300" />
+                      </div>
+                    )}
 
-              {mode === "video" && (
+                    <audio
+                      autoPlay
+                      ref={(element) => {
+                        if (element) {
+                          audioRefs.current.set(userId, element);
+                          const stream = remoteStreamsRef.current.get(userId);
+                          if (stream) element.srcObject = stream;
+                        } else {
+                          audioRefs.current.delete(userId);
+                        }
+                      }}
+                    />
+
+                    <div className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-3 py-1.5 backdrop-blur-md">
+                      <span className="text-xs font-semibold">
+                        Participant {userId.slice(0, 6)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+
+                {participants.length === 0 && mode === "audio" && (
+                  <div className="flex aspect-square flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.03] p-4 text-center">
+                    <Users size={28} className="mb-3 text-slate-500" />
+                    <p className="text-sm font-medium text-slate-300">
+                      Waiting for others
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Invite group members to join
+                    </p>
+                  </div>
+                )}
+              </div>
+            </main>
+
+            {/* Call Controls */}
+            <footer className="relative z-10 flex shrink-0 items-center justify-center border-t border-white/10 bg-slate-950/70 px-3 py-5 backdrop-blur-xl sm:py-6">
+              <div className="flex items-center gap-3 sm:gap-5">
+
                 <button
                   type="button"
-                  onClick={toggleCamera}
-                  className="rounded-full bg-slate-700 px-4 py-3 hover:bg-slate-600"
+                  onClick={toggleMute}
+                  title={muted ? "Unmute microphone" : "Mute microphone"}
+                  className={`flex h-12 w-12 items-center justify-center rounded-full border transition sm:h-14 sm:w-14 ${
+                    muted
+                      ? "border-red-400/30 bg-red-500/20 text-red-300"
+                      : "border-white/10 bg-white/10 text-white hover:bg-white/20"
+                  }`}
                 >
-                  {cameraOff ? "Camera On" : "Camera Off"}
+                  {muted ? <MicOff size={21} /> : <Mic size={21} />}
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={stopCall}
-                className="rounded-full bg-red-600 px-5 py-3 font-semibold hover:bg-red-700"
-              >
-                Leave Call
-              </button>
-            </div>
+                {mode === "video" && (
+                  <button
+                    type="button"
+                    onClick={toggleCamera}
+                    title={cameraOff ? "Turn camera on" : "Turn camera off"}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border transition sm:h-14 sm:w-14 ${
+                      cameraOff
+                        ? "border-red-400/30 bg-red-500/20 text-red-300"
+                        : "border-white/10 bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {cameraOff ? <VideoOff size={21} /> : <Video size={21} />}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={stopCall}
+                  title="Leave call"
+                  className="flex h-14 w-16 items-center justify-center rounded-full bg-red-500 text-white shadow-lg shadow-red-500/25 transition hover:scale-105 hover:bg-red-600 sm:h-16 sm:w-20"
+                >
+                  <PhoneOff size={25} />
+                </button>
+              </div>
+            </footer>
           </>
         )}
       </div>
     </div>
   );
+
 }
