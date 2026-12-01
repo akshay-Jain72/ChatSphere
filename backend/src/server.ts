@@ -22,7 +22,16 @@ const httpServer = createServer(app);
 initializeSocket(httpServer);
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: [
+      "http://localhost:3000",
+      "https://chat-sphere-steel.vercel.app",
+    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 // API Routes

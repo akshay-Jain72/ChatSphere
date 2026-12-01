@@ -178,10 +178,14 @@ async function createGroupCall(
 }
 
 export function initializeSocket(server: HttpServer) {
-  io = new Server(server, {
+   io = new Server(server, {
     cors: {
-      origin: "http://localhost:3000",
+      origin: [
+        "http://localhost:3000",
+        "https://chat-sphere-steel.vercel.app",
+      ],
       methods: ["GET", "POST"],
+      credentials: true,
     },
   });
 
