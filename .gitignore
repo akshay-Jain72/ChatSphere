@@ -1,0 +1,14 @@
+﻿**/node_modules/
+**/.env
+**/.env.*
+!.env.example
+**/.next/
+**/dist/
+**/build/
+**/.claude/
+**/.windsurf/
+
+**/uploads/
+**/.env
+**/.env.*
+!.env.example

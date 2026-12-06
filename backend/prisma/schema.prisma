@@ -1,0 +1,309 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  lastSeen  DateTime?
+  avatarUrl String?
+
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+
+  createdGroups     Group[]        @relation("CreatedGroups")
+  groupMemberships  GroupMember[]
+  sentGroupMessages GroupMessage[] @relation("SentGroupMessages")
+
+  messageDeletions      MessageDeletion[]
+  groupMessageDeletions GroupMessageDeletion[]
+
+  messageReactions      MessageReaction[]
+  groupMessageReactions GroupMessageReaction[]
+
+  groupMessageReceipts GroupMessageReceipt[]
+
+  // Call history relations
+  initiatedCallSessions CallSession[]     @relation("CallInitiator")
+  receivedCallSessions  CallSession[]     @relation("CallReceiver")
+  callParticipants      CallParticipant[]
+}
+
+model Message {
+  id                 String    @id @default(uuid())
+  content            String
+  senderId           String
+  receiverId         String
+  createdAt          DateTime  @default(now())
+  deletedForEveryone Boolean   @default(false)
+  deletedAt          DateTime?
+
+  // Media attachments
+  mediaUrl  String?
+  mediaType String?
+  fileName  String?
+  fileSize  Int?
+  mimeType  String?
+
+  // Personal message delivery and read receipts
+  deliveredAt DateTime?
+  readAt      DateTime?
+
+  // Edit message
+  editedAt DateTime?
+
+  // Reply to another personal message
+  replyToId String?
+
+  sender   User @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  deletions MessageDeletion[]
+
+  replyTo Message?  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies Message[] @relation("MessageReplies")
+
+  reactions MessageReaction[]
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([createdAt])
+  @@index([receiverId, readAt])
+  @@index([replyToId])
+}
+
+model MessageDeletion {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  deletedAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId])
+}
+
+model MessageReaction {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  avatarUrl   String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy User           @relation("CreatedGroups", fields: [createdById], references: [id], onDelete: Cascade)
+  members   GroupMember[]
+  messages  GroupMessage[]
+
+  // Call history relation
+  callSessions CallSession[]
+
+  @@index([createdById])
+}
+
+model GroupMember {
+  id       String   @id @default(uuid())
+  groupId  String
+  userId   String
+  role     String   @default("MEMBER")
+  joinedAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model GroupMessage {
+  id                 String    @id @default(uuid())
+  content            String
+  groupId            String
+  senderId           String
+  createdAt          DateTime  @default(now())
+  deletedForEveryone Boolean   @default(false)
+  deletedAt          DateTime?
+
+  // Media attachments
+  mediaUrl  String?
+  mediaType String?
+  fileName  String?
+  fileSize  Int?
+  mimeType  String?
+
+  // Edit group message
+  editedAt DateTime?
+
+  // Reply to another group message
+  replyToId String?
+
+  group  Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender User  @relation("SentGroupMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  deletions GroupMessageDeletion[]
+
+  replyTo GroupMessage?  @relation("GroupMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies GroupMessage[] @relation("GroupMessageReplies")
+
+  reactions GroupMessageReaction[]
+
+  receipts GroupMessageReceipt[]
+
+  @@index([groupId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@index([replyToId])
+}
+
+model GroupMessageDeletion {
+  id             String   @id @default(uuid())
+  groupMessageId String
+  userId         String
+  deletedAt      DateTime @default(now())
+
+  groupMessage GroupMessage @relation(fields: [groupMessageId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupMessageId, userId])
+  @@index([userId])
+}
+
+model GroupMessageReaction {
+  id             String   @id @default(uuid())
+  groupMessageId String
+  userId         String
+  emoji          String
+  createdAt      DateTime @default(now())
+
+  groupMessage GroupMessage @relation(fields: [groupMessageId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupMessageId, userId])
+  @@index([groupMessageId])
+  @@index([userId])
+}
+
+// Per-member group message delivery and read receipts
+model GroupMessageReceipt {
+  id             String    @id @default(uuid())
+  groupMessageId String
+  userId         String
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  groupMessage GroupMessage @relation(fields: [groupMessageId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupMessageId, userId])
+  @@index([userId])
+  @@index([groupMessageId])
+}
+
+// ==========================================
+// CALL HISTORY
+// ==========================================
+
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+enum CallScope {
+  PERSONAL
+  GROUP
+}
+
+enum CallStatus {
+  RINGING
+  CONNECTED
+  COMPLETED
+  MISSED
+  REJECTED
+  CANCELLED
+}
+
+enum CallParticipantStatus {
+  INVITED
+  RINGING
+  JOINED
+  COMPLETED
+  MISSED
+  REJECTED
+  LEFT
+}
+
+model CallSession {
+  id     String     @id @default(uuid())
+  scope  CallScope
+  type   CallType
+  status CallStatus @default(RINGING)
+
+  callerId   String
+  receiverId String?
+  groupId    String?
+
+  startedAt       DateTime  @default(now())
+  connectedAt     DateTime?
+  endedAt         DateTime?
+  durationSeconds Int       @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  caller   User   @relation("CallInitiator", fields: [callerId], references: [id], onDelete: Cascade)
+  receiver User?  @relation("CallReceiver", fields: [receiverId], references: [id], onDelete: SetNull)
+  group    Group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  participants CallParticipant[]
+
+  @@index([callerId, startedAt])
+  @@index([receiverId, startedAt])
+  @@index([groupId, startedAt])
+  @@index([status])
+}
+
+model CallParticipant {
+  id            String @id @default(uuid())
+  callSessionId String
+  userId        String
+
+  status    CallParticipantStatus @default(INVITED)
+  joinedAt  DateTime?
+  leftAt    DateTime?
+  deletedAt DateTime?
+
+  callSession CallSession @relation(fields: [callSessionId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([callSessionId, userId])
+  @@index([userId, deletedAt])
+  @@index([callSessionId])
+}
