@@ -117,8 +117,9 @@ export default function AudioCall({
     },
     [cleanupCall]
   );
+const startCall = () => {
+    if (statusRef.current !== "idle") return;
 
-  const startCall = () => {
     if (!otherUserId || !socket.connected) {
       setError("Server se connection nahi hai. Dobara try karo.");
       return;
@@ -208,13 +209,13 @@ export default function AudioCall({
 
   useEffect(() => {
     const handleIncoming = (data: { callerId: string }) => {
-      if (
-        !data?.callerId ||
-        data.callerId === currentUserId ||
-        statusRef.current !== "idle"
-      ) {
-        return;
-      }
+     if (
+  !data?.callerId ||
+  data.callerId === currentUserId ||
+  statusRef.current !== "idle"
+) {
+  return;
+}
 
       setCallerId(data.callerId);
       activePeerIdRef.current = data.callerId;

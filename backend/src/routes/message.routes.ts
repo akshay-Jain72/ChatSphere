@@ -1,4 +1,4 @@
-
+import fs from "fs";
 import express, { Request, Response } from "express";
 import prisma from "../lib/prisma";
 import authMiddleware from "../middleware/auth.middleware";
@@ -29,7 +29,21 @@ router.post(
       next();
     });
   },
-  async (req: Request, res: Response) => {
+   async (req: Request, res: Response) => {
+    const file = req.file;
+
+    const cleanupUploadedFile = () => {
+      if (!file?.path) return;
+
+      try {
+        if (fs.existsSync(file.path)) {
+          fs.unlinkSync(file.path);
+        }
+      } catch (cleanupError) {
+        console.error("Uploaded file cleanup error:", cleanupError);
+      }
+    };
+
     try {
       const senderId = res.locals.userId as string;
       const receiverId = req.body.receiverId as string;
@@ -39,13 +53,7 @@ router.post(
           ? req.body.content.trim()
           : "";
 
-      const file = req.file;
-      console.log("UPLOAD FILE INFO:", {
-  path: file?.path,
-  filename: file?.filename,
-  exists: file ? require("fs").existsSync(file.path) : false,
-});
-
+     
       if (!file) {
         res.status(400).json({
           message: "Please select a file",
@@ -54,6 +62,7 @@ router.post(
       }
 
       if (!receiverId || senderId === receiverId) {
+        cleanupUploadedFile();
         res.status(400).json({
           message: "Invalid receiver",
         });
@@ -65,12 +74,15 @@ router.post(
         select: { id: true },
       });
 
-      if (!receiver) {
-        res.status(404).json({
-          message: "Receiver not found",
-        });
-        return;
-      }
+     if (!receiver) {
+  cleanupUploadedFile();
+  
+
+  res.status(404).json({
+    message: "Receiver not found",
+  });
+  return;
+}
 
       if (replyToId) {
         const parentMessage = await prisma.message.findUnique({
@@ -86,7 +98,9 @@ router.post(
             (parentMessage.senderId === receiverId &&
               parentMessage.receiverId === senderId)
           )
-        ) {
+               ) {
+          cleanupUploadedFile();
+
           res.status(400).json({
             message: "Invalid reply message",
           });
@@ -134,13 +148,15 @@ router.post(
         message: "Media sent successfully",
         data: message,
       });
-    } catch (error) {
-      console.error("Personal media upload error:", error);
+   } catch (error) {
+  cleanupUploadedFile();
 
-      res.status(500).json({
-        message: "Failed to upload media",
-      });
-    }
+  console.error("Personal media upload error:", error);
+
+  res.status(500).json({
+    message: "Failed to upload media",
+  });
+}
   }
 );
 

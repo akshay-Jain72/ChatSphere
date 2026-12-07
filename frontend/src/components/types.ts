@@ -74,7 +74,7 @@ export type Message = {
 
   // Media attachments
   mediaUrl?: string | null;
-  mediaType?: "image" | "video" | "document" | null;
+  mediaType?: "image" | "video" | "audio" | "document" | null;
   fileName?: string | null;
   fileSize?: number | null;
   mimeType?: string | null;
@@ -131,7 +131,7 @@ export type Group = {
 
     // Media attachments
     mediaUrl?: string | null;
-    mediaType?: "image" | "video" | "document" | null;
+    mediaType?: "image" | "video" | "audio" | "document" | null;
     fileName?: string | null;
     fileSize?: number | null;
     mimeType?: string | null;

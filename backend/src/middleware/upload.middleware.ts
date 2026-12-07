@@ -1,25 +1,33 @@
 
 import multer from "multer";
 import path from "path";
+import fs from "fs";
+
+const uploadDir = path.join(process.cwd(), "uploads");
+
+// Create uploads folder automatically if it does not exist
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, path.join(process.cwd(), "uploads"));
+  destination: (_req, _file, cb) => {
+    cb(null, uploadDir);
   },
 
-  filename: (req, file, cb) => {
+  filename: (_req, file, cb) => {
     const uniqueName =
       Date.now() +
       "-" +
       Math.round(Math.random() * 1e9) +
-      path.extname(file.originalname);
+      path.extname(file.originalname).toLowerCase();
 
     cb(null, uniqueName);
   },
 });
 
 const fileFilter: multer.Options["fileFilter"] = (
-  req,
+  _req,
   file,
   cb
 ) => {

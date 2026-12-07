@@ -117,7 +117,7 @@ const firstUnreadMessage = messages.find((msg) => {
     (receipt) => receipt.userId === currentUserId
   );
 
-  return Boolean(myReceipt && !myReceipt.readAt);
+  return !myReceipt?.readAt;
 });
 
 // Scroll to the first unread message when opening a chat

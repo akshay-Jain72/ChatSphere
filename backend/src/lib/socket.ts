@@ -45,7 +45,7 @@ async function acceptPersonalCall(
   callerId: string,
   receiverId: string,
   type: "AUDIO" | "VIDEO"
-) {
+): Promise<boolean> {
   const call = await prisma.callSession.findFirst({
     where: {
       scope: "PERSONAL",
@@ -57,7 +57,7 @@ async function acceptPersonalCall(
     orderBy: { startedAt: "desc" },
   });
 
-  if (!call) return;
+  if (!call) return false;
 
   const now = new Date();
 
@@ -71,13 +71,16 @@ async function acceptPersonalCall(
       data: { status: "JOINED", joinedAt: now },
     }),
   ]);
+
+  return true;
 }
+
 
 async function rejectPersonalCall(
   callerId: string,
   receiverId: string,
   type: "AUDIO" | "VIDEO"
-) {
+): Promise<boolean> {
   const call = await prisma.callSession.findFirst({
     where: {
       scope: "PERSONAL",
@@ -89,7 +92,7 @@ async function rejectPersonalCall(
     orderBy: { startedAt: "desc" },
   });
 
-  if (!call) return;
+  if (!call) return false;
 
   const now = new Date();
 
@@ -103,13 +106,15 @@ async function rejectPersonalCall(
       data: { status: "REJECTED", leftAt: now },
     }),
   ]);
+
+  return true;
 }
 
 async function endPersonalCall(
   userId: string,
   otherUserId: string,
   type: "AUDIO" | "VIDEO"
-) {
+): Promise<boolean> {
   const call = await prisma.callSession.findFirst({
     where: {
       scope: "PERSONAL",
@@ -123,7 +128,7 @@ async function endPersonalCall(
     orderBy: { startedAt: "desc" },
   });
 
-  if (!call) return;
+  if (!call) return false;
 
   const now = new Date();
 
@@ -145,6 +150,31 @@ async function endPersonalCall(
       data: { status: "COMPLETED", leftAt: now },
     }),
   ]);
+
+  return true;
+}
+
+async function hasConnectedPersonalCall(
+  userId: string,
+  otherUserId: string,
+  type: "AUDIO" | "VIDEO"
+) {
+  const call = await prisma.callSession.findFirst({
+    where: {
+      scope: "PERSONAL",
+      type,
+      status: "CONNECTED",
+      OR: [
+        { callerId: userId, receiverId: otherUserId },
+        { callerId: otherUserId, receiverId: userId },
+      ],
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return Boolean(call);
 }
 
 async function createGroupCall(
@@ -176,6 +206,46 @@ async function createGroupCall(
     },
   });
 }
+
+
+async function areActiveGroupCallParticipants(
+  groupId: string,
+  senderId: string,
+  targetUserId: string
+): Promise<boolean> {
+  const activeCall = await prisma.callSession.findFirst({
+    where: {
+      scope: "GROUP",
+      groupId,
+      status: "CONNECTED",
+      participants: {
+        some: {
+          userId: senderId,
+          status: "JOINED",
+        },
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!activeCall) return false;
+
+  const targetParticipant = await prisma.callParticipant.findFirst({
+    where: {
+      callSessionId: activeCall.id,
+      userId: targetUserId,
+      status: "JOINED",
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return Boolean(targetParticipant);
+}
+
 
 export function initializeSocket(server: HttpServer) {
    io = new Server(server, {
@@ -289,256 +359,346 @@ export function initializeSocket(server: HttpServer) {
 
      
     // Incoming call request
-    socket.on("call:request", async (data: { receiverId: string }) => {
-      const receiverId = data?.receiverId;
+socket.on("call:request", async (data: { receiverId: string }) => {
+  const receiverId = data?.receiverId;
 
-      if (
-        !receiverId ||
-        typeof receiverId !== "string" ||
-        receiverId === userId
-      ) {
-        return;
-      }
+  if (
+    !receiverId ||
+    typeof receiverId !== "string" ||
+    receiverId === userId
+  ) {
+    return;
+  }
 
-      // Save audio call history
-      try {
-        await createPersonalCall(userId, receiverId, "AUDIO");
-      } catch (error) {
-        console.error("Audio call history create failed:", error);
-      }
+  try {
+    await createPersonalCall(userId, receiverId, "AUDIO");
 
-      // Existing incoming call signal
-      io.to(receiverId).emit("call:incoming", {
-        callerId: userId,
-      });
+    io.to(receiverId).emit("call:incoming", {
+      callerId: userId,
     });
+  } catch (error) {
+    console.error("Audio call history create failed:", error);
+  }
+});
 
-    // Call accepted
-    socket.on("call:accept", async (data: { callerId: string }) => {
-      const callerId = data?.callerId;
+   // Call accepted
+socket.on("call:accept", async (data: { callerId: string }) => {
+  const callerId = data?.callerId;
 
-      if (
-        !callerId ||
-        typeof callerId !== "string" ||
-        callerId === userId
-      ) return;
+  if (
+    !callerId ||
+    typeof callerId !== "string" ||
+    callerId === userId
+  ) {
+    return;
+  }
 
-      try {
-        await acceptPersonalCall(callerId, userId, "AUDIO");
-      } catch (error) {
-        console.error("Audio call accept history failed:", error);
-      }
+  try {
+    const accepted = await acceptPersonalCall(
+      callerId,
+      userId,
+      "AUDIO"
+    );
 
-      io.to(callerId).emit("call:accepted", {
-        receiverId: userId,
-      });
+    if (!accepted) return;
+
+    io.to(callerId).emit("call:accepted", {
+      receiverId: userId,
     });
+  } catch (error) {
+    console.error("Audio call accept history failed:", error);
+  }
+});
 
-    // Call rejected
-    socket.on("call:reject", async (data: { callerId: string }) => {
-      const callerId = data?.callerId;
+   // Call rejected
+socket.on("call:reject", async (data: { callerId: string }) => {
+  const callerId = data?.callerId;
 
-      if (
-        !callerId ||
-        typeof callerId !== "string" ||
-        callerId === userId
-      ) return;
+  if (
+    !callerId ||
+    typeof callerId !== "string" ||
+    callerId === userId
+  ) {
+    return;
+  }
 
-      try {
-        await rejectPersonalCall(callerId, userId, "AUDIO");
-      } catch (error) {
-        console.error("Audio call reject history failed:", error);
-      }
+  try {
+    const rejected = await rejectPersonalCall(
+      callerId,
+      userId,
+      "AUDIO"
+    );
 
-      io.to(callerId).emit("call:rejected", {
-        receiverId: userId,
-      });
+    if (!rejected) return;
+
+    io.to(callerId).emit("call:rejected", {
+      receiverId: userId,
     });
+  } catch (error) {
+    console.error("Audio call reject history failed:", error);
+  }
+});
 
     // End call
-    socket.on("call:end", async (data: { receiverId: string }) => {
-      const receiverId = data?.receiverId;
+socket.on("call:end", async (data: { receiverId: string }) => {
+  const receiverId = data?.receiverId;
 
-      if (
-        !receiverId ||
-        typeof receiverId !== "string" ||
-        receiverId === userId
-      ) return;
+  if (
+    !receiverId ||
+    typeof receiverId !== "string" ||
+    receiverId === userId
+  ) {
+    return;
+  }
 
-      try {
-        await endPersonalCall(userId, receiverId, "AUDIO");
-      } catch (error) {
-        console.error("Audio call end history failed:", error);
-      }
+  try {
+    const ended = await endPersonalCall(
+      userId,
+      receiverId,
+      "AUDIO"
+    );
 
-      io.to(receiverId).emit("call:ended", {
-        userId,
-      });
+    if (!ended) return;
+
+    io.to(receiverId).emit("call:ended", {
+      userId,
     });
+  } catch (error) {
+    console.error("Audio call end history failed:", error);
+  }
+});
 
 
 
     // WebRTC audio offer
-    socket.on(
-      "call:offer",
-      (data: { receiverId: string; offer: unknown }) => {
-        const { receiverId, offer } = data || {};
+socket.on(
+  "call:offer",
+  async (data: { receiverId: string; offer: unknown }) => {
+    try {
+      const { receiverId, offer } = data || {};
 
-        if (
-          !receiverId ||
-          typeof receiverId !== "string" ||
-          receiverId === userId ||
-          !offer
-        ) {
-          return;
-        }
-
-        io.to(receiverId).emit("call:offer", {
-          callerId: userId,
-          offer,
-        });
+      if (
+        !receiverId ||
+        typeof receiverId !== "string" ||
+        receiverId === userId ||
+        !offer
+      ) {
+        return;
       }
-    );
+
+      const isActiveCall = await hasConnectedPersonalCall(
+        userId,
+        receiverId,
+        "AUDIO"
+      );
+
+      if (!isActiveCall) return;
+
+      io.to(receiverId).emit("call:offer", {
+        callerId: userId,
+        offer,
+      });
+    } catch (error) {
+      console.error("Audio call offer failed:", error);
+    }
+  }
+);
+
+
 
     // WebRTC audio answer
-    socket.on(
-      "call:answer",
-      (data: { receiverId: string; answer: unknown }) => {
-        const { receiverId, answer } = data || {};
+socket.on(
+  "call:answer",
+  async (data: { receiverId: string; answer: unknown }) => {
+    try {
+      const { receiverId, answer } = data || {};
 
-        if (
-          !receiverId ||
-          typeof receiverId !== "string" ||
-          receiverId === userId ||
-          !answer
-        ) {
-          return;
-        }
-
-        io.to(receiverId).emit("call:answer", {
-          answer,
-        });
+      if (
+        !receiverId ||
+        typeof receiverId !== "string" ||
+        receiverId === userId ||
+        !answer
+      ) {
+        return;
       }
-    );
 
-    // WebRTC audio ICE candidate
-    socket.on(
-      "call:ice-candidate",
-      (data: { receiverId: string; candidate: unknown }) => {
-        const { receiverId, candidate } = data || {};
+      const isActiveCall = await hasConnectedPersonalCall(
+        userId,
+        receiverId,
+        "AUDIO"
+      );
 
-        if (
-          !receiverId ||
-          typeof receiverId !== "string" ||
-          receiverId === userId ||
-          !candidate
-        ) {
-          return;
-        }
+      if (!isActiveCall) return;
 
-        io.to(receiverId).emit("call:ice-candidate", {
-          candidate,
-        });
+      io.to(receiverId).emit("call:answer", {
+        answer,
+      });
+    } catch (error) {
+      console.error("Audio call answer failed:", error);
+    }
+  }
+);
+
+   // WebRTC audio ICE candidate
+socket.on(
+  "call:ice-candidate",
+  async (data: { receiverId: string; candidate: unknown }) => {
+    try {
+      const { receiverId, candidate } = data || {};
+
+      if (
+        !receiverId ||
+        typeof receiverId !== "string" ||
+        receiverId === userId ||
+        !candidate
+      ) {
+        return;
       }
-    );
+
+      const isActiveCall = await hasConnectedPersonalCall(
+        userId,
+        receiverId,
+        "AUDIO"
+      );
+
+      if (!isActiveCall) return;
+
+      io.to(receiverId).emit("call:ice-candidate", {
+        candidate,
+      });
+    } catch (error) {
+      console.error("Audio call ICE candidate failed:", error);
+    }
+  }
+);
 
 
 
      
     // Incoming video call request
-    socket.on(
-      "video-call:request",
-      async (data: { receiverId: string }) => {
-        const receiverId = data?.receiverId;
+socket.on(
+  "video-call:request",
+  async (data: { receiverId: string }) => {
+    const receiverId = data?.receiverId;
 
-        if (
-          !receiverId ||
-          typeof receiverId !== "string" ||
-          receiverId === userId
-        ) {
-          return;
-        }
+    if (
+      !receiverId ||
+      typeof receiverId !== "string" ||
+      receiverId === userId
+    ) {
+      return;
+    }
 
-        try {
-          await createPersonalCall(userId, receiverId, "VIDEO");
-        } catch (error) {
-          console.error("Video call history create failed:", error);
-        }
+    try {
+      await createPersonalCall(userId, receiverId, "VIDEO");
 
-        io.to(receiverId).emit("video-call:incoming", {
-          callerId: userId,
-        });
-      }
-    );
+      io.to(receiverId).emit("video-call:incoming", {
+        callerId: userId,
+      });
+    } catch (error) {
+      console.error("Video call history create failed:", error);
+    }
+  }
+);
 
     // Video call accepted
-    socket.on(
-      "video-call:accept",
-      async (data: { callerId: string }) => {
-        const callerId = data?.callerId;
+socket.on(
+  "video-call:accept",
+  async (data: { callerId: string }) => {
+    const callerId = data?.callerId;
 
-        if (
-          !callerId ||
-          typeof callerId !== "string" ||
-          callerId === userId
-        ) {
-          return;
-        }
+    if (
+      !callerId ||
+      typeof callerId !== "string" ||
+      callerId === userId
+    ) {
+      return;
+    }
 
-        try {
-          await acceptPersonalCall(callerId, userId, "VIDEO");
-        } catch (error) {
-          console.error("Video call accept history failed:", error);
-        }
+    try {
+      const accepted = await acceptPersonalCall(
+        callerId,
+        userId,
+        "VIDEO"
+      );
 
-        io.to(callerId).emit("video-call:accepted", {
-          receiverId: userId,
-        });
-      }
-    );
+      if (!accepted) return;
+
+      io.to(callerId).emit("video-call:accepted", {
+        receiverId: userId,
+      });
+    } catch (error) {
+      console.error("Video call accept history failed:", error);
+    }
+  }
+);
 
 
     // WebRTC video offer
 socket.on(
   "video-call:offer",
-  (data: { receiverId: string; offer: unknown }) => {
-    const { receiverId, offer } = data || {};
+  async (data: { receiverId: string; offer: unknown }) => {
+    try {
+      const { receiverId, offer } = data || {};
 
-    if (
-      !receiverId ||
-      typeof receiverId !== "string" ||
-      receiverId === userId ||
-      !offer
-    ) {
-      return;
+      if (
+        !receiverId ||
+        typeof receiverId !== "string" ||
+        receiverId === userId ||
+        !offer
+      ) {
+        return;
+      }
+
+      const isActiveCall = await hasConnectedPersonalCall(
+        userId,
+        receiverId,
+        "VIDEO"
+      );
+
+      if (!isActiveCall) return;
+
+      io.to(receiverId).emit("video-call:offer", {
+        callerId: userId,
+        offer,
+      });
+    } catch (error) {
+      console.error("Video call offer failed:", error);
     }
-
-    io.to(receiverId).emit("video-call:offer", {
-      callerId: userId,
-      offer,
-    });
   }
 );
 
-    // WebRTC video answer
+   // WebRTC video answer
 socket.on(
   "video-call:answer",
-  (data: { receiverId: string; answer: unknown }) => {
-    const { receiverId, answer } = data || {};
+  async (data: { receiverId: string; answer: unknown }) => {
+    try {
+      const { receiverId, answer } = data || {};
 
-    if (
-      !receiverId ||
-      typeof receiverId !== "string" ||
-      receiverId === userId ||
-      !answer
-    ) {
-      return;
+      if (
+        !receiverId ||
+        typeof receiverId !== "string" ||
+        receiverId === userId ||
+        !answer
+      ) {
+        return;
+      }
+
+      const isActiveCall = await hasConnectedPersonalCall(
+        userId,
+        receiverId,
+        "VIDEO"
+      );
+
+      if (!isActiveCall) return;
+
+      io.to(receiverId).emit("video-call:answer", {
+        receiverId: userId,
+        answer,
+      });
+    } catch (error) {
+      console.error("Video call answer failed:", error);
     }
-
-    io.to(receiverId).emit("video-call:answer", {
-      receiverId: userId,
-      answer,
-    });
   }
 );
 
@@ -546,413 +706,748 @@ socket.on(
 // WebRTC video ICE candidate
 socket.on(
   "video-call:ice-candidate",
-  (data: { receiverId: string; candidate: unknown }) => {
-    const { receiverId, candidate } = data || {};
+  async (data: { receiverId: string; candidate: unknown }) => {
+    try {
+      const { receiverId, candidate } = data || {};
+
+      if (
+        !receiverId ||
+        typeof receiverId !== "string" ||
+        receiverId === userId ||
+        !candidate
+      ) {
+        return;
+      }
+
+      const isActiveCall = await hasConnectedPersonalCall(
+        userId,
+        receiverId,
+        "VIDEO"
+      );
+
+      if (!isActiveCall) return;
+
+      io.to(receiverId).emit("video-call:ice-candidate", {
+        senderId: userId,
+        candidate,
+      });
+    } catch (error) {
+      console.error("Video call ICE candidate failed:", error);
+    }
+  }
+);
+
+   // Video call rejected
+socket.on(
+  "video-call:reject",
+  async (data: { callerId: string }) => {
+    const callerId = data?.callerId;
 
     if (
-      !receiverId ||
-      typeof receiverId !== "string" ||
-      receiverId === userId ||
-      !candidate
+      !callerId ||
+      typeof callerId !== "string" ||
+      callerId === userId
     ) {
       return;
     }
 
-    io.to(receiverId).emit("video-call:ice-candidate", {
-      senderId: userId,
-      candidate,
-    });
+    try {
+      const rejected = await rejectPersonalCall(
+        callerId,
+        userId,
+        "VIDEO"
+      );
+
+      if (!rejected) return;
+
+      io.to(callerId).emit("video-call:rejected", {
+        receiverId: userId,
+      });
+    } catch (error) {
+      console.error("Video call reject history failed:", error);
+    }
   }
 );
 
-    // Video call rejected
-    socket.on(
-      "video-call:reject",
-      async (data: { callerId: string }) => {
-        const callerId = data?.callerId;
-
-        if (
-          !callerId ||
-          typeof callerId !== "string" ||
-          callerId === userId
-        ) {
-          return;
-        }
-
-        try {
-          await rejectPersonalCall(callerId, userId, "VIDEO");
-        } catch (error) {
-          console.error("Video call reject history failed:", error);
-        }
-
-        io.to(callerId).emit("video-call:rejected", {
-          receiverId: userId,
-        });
-      }
-    );
-
     // End video call
-    socket.on(
-      "video-call:end",
-      async (data: { receiverId: string }) => {
-        const receiverId = data?.receiverId;
+socket.on(
+  "video-call:end",
+  async (data: { receiverId: string }) => {
+    const receiverId = data?.receiverId;
 
-        if (
-          !receiverId ||
-          typeof receiverId !== "string" ||
-          receiverId === userId
-        ) {
-          return;
-        }
+    if (
+      !receiverId ||
+      typeof receiverId !== "string" ||
+      receiverId === userId
+    ) {
+      return;
+    }
 
-        try {
-          await endPersonalCall(userId, receiverId, "VIDEO");
-        } catch (error) {
-          console.error("Video call end history failed:", error);
-        }
+    try {
+      const ended = await endPersonalCall(
+        userId,
+        receiverId,
+        "VIDEO"
+      );
 
-        io.to(receiverId).emit("video-call:ended", {
-          userId,
-        });
-      }
-    );
+      if (!ended) return;
+
+      io.to(receiverId).emit("video-call:ended", {
+        userId,
+      });
+    } catch (error) {
+      console.error("Video call end history failed:", error);
+    }
+  }
+);
 
         // ==========================================
     // GROUP AUDIO / VIDEO CALLING SIGNALING
 
-        // Start and announce a group call
-    socket.on(
-      "group-call:invite",
-      async (data: { groupId: string; mode: "audio" | "video" }) => {
-        try {
-          const { groupId, mode } = data || {};
+ 
+// Start and announce a group call
+socket.on(
+  "group-call:invite",
+  async (
+    data: { groupId: string; mode: "audio" | "video" },
+    ack?: (result: {
+      success: boolean;
+      message?: string;
+    }) => void
+  ) => {
+    try {
+      const { groupId, mode } = data || {};
 
-          if (
-            typeof groupId !== "string" ||
-            !groupId ||
-            (mode !== "audio" && mode !== "video")
-          ) {
-            return;
-          }
-
-          const membership = await prisma.groupMember.findUnique({
-            where: {
-              groupId_userId: {
-                groupId,
-                userId,
-              },
-            },
-          });
-
-        if (!membership) return;
-
-// Save group call history
-try {
-  await createGroupCall(groupId, userId, mode);
-} catch (error) {
-  console.error("Group call history create failed:", error);
-}
-
-// Existing incoming call signal - keep this
-io.to(`group:${groupId}`).emit("group-call:incoming", {
-  groupId,
-  callerId: userId,
-  mode,
-});
-        } catch (error) {
-          console.error("Group call invite failed:", error);
-        }
+      if (
+        typeof groupId !== "string" ||
+        !groupId ||
+        (mode !== "audio" && mode !== "video")
+      ) {
+        ack?.({
+          success: false,
+          message: "Invalid group call details.",
+        });
+        return;
       }
-    );
-    // ==========================================
 
-    // Join a group call
-    socket.on(
-      "group-call:join",
-      async (data: { groupId: string; mode: "audio" | "video" }) => {
-        try {
-          const groupId = data?.groupId;
-          const mode = data?.mode;
-
-          if (
-            !groupId ||
-            typeof groupId !== "string" ||
-            (mode !== "audio" && mode !== "video")
-          ) {
-            return;
-          }
-
-          // Verify that the user is a member of this group
-          const membership = await prisma.groupMember.findUnique({
-            where: {
-              groupId_userId: {
-                groupId,
-                userId,
-              },
-            },
-          });
-
-          if (!membership) {
-            socket.emit("group-call:error", {
-              message: "You are not a member of this group.",
-            });
-            return;
-          }
-
-          const room = `group-call:${groupId}`;
-
-          if (socket.rooms.has(room)) return;
-
-          socket.data.groupCallMode = mode;
-          socket.join(room);
-
-          // Get participants already in this call
-          const connectedSockets = await io.in(room).fetchSockets();
-
-          const participantsMap = new Map<
-            string,
-            { userId: string; mode: string }
-          >();
-
-          connectedSockets.forEach((connectedSocket) => {
-            const participantId = connectedSocket.data.userId as string;
-
-            if (participantId && participantId !== userId) {
-              participantsMap.set(participantId, {
-                userId: participantId,
-                mode:
-                  connectedSocket.data.groupCallMode === "video"
-                    ? "video"
-                    : "audio",
-              });
-            }
-          });
-
-          // Send existing participants to the joining user
-          socket.emit("group-call:participants", {
-            groupId,
-            participants: Array.from(participantsMap.values()),
-          });
-
-          // Notify other participants
-          socket.to(room).emit("group-call:participant-joined", {
+      const membership = await prisma.groupMember.findUnique({
+        where: {
+          groupId_userId: {
             groupId,
             userId,
-            mode,
-          });
+          },
+        },
+      });
 
-          console.log(
-            `User ${userId} joined ${mode} group call: ${groupId}`
-          );
-        } catch (error) {
-          console.error("Group call join failed:", error);
-
-          socket.emit("group-call:error", {
-            message: "Unable to join group call.",
-          });
-        }
+      if (!membership) {
+        ack?.({
+          success: false,
+          message: "You are not a member of this group.",
+        });
+        return;
       }
-    );
 
-    // WebRTC offer
-    socket.on(
-      "group-call:offer",
-      async (data: {
-        groupId: string;
-        targetUserId: string;
-        offer: unknown;
-      }) => {
-        try {
-          const { groupId, targetUserId, offer } = data || {};
+      const activeCall = await prisma.callSession.findFirst({
+        where: {
+          scope: "GROUP",
+          groupId,
+          status: {
+            in: ["RINGING", "CONNECTED"],
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
 
-          if (
-            typeof groupId !== "string" ||
-            typeof targetUserId !== "string" ||
-            targetUserId === userId ||
-            !offer ||
-            !socket.rooms.has(`group-call:${groupId}`)
-          ) {
-            return;
-          }
+      if (activeCall) {
+        ack?.({
+          success: false,
+          message: "A group call is already active.",
+        });
+        return;
+      }
 
-          const targetMembership = await prisma.groupMember.findUnique({
-            where: {
-              groupId_userId: {
-                groupId,
-                userId: targetUserId,
-              },
-            },
-          });
+      await createGroupCall(groupId, userId, mode);
 
-          if (!targetMembership) return;
+      io.to(`group:${groupId}`).emit("group-call:incoming", {
+        groupId,
+        callerId: userId,
+        mode,
+      });
 
-          io.to(targetUserId).emit("group-call:offer", {
+      // Confirm to the caller that the call was created.
+      ack?.({ success: true });
+
+    } catch (error) {
+      console.error("Group call invite failed:", error);
+
+      ack?.({
+        success: false,
+        message: "Unable to start group call.",
+      });
+    }
+  }
+);
+
+   
+
+
+// Join a group call
+socket.on(
+  "group-call:join",
+  async (
+    data: { groupId: string; mode: "audio" | "video" },
+    ack?: (result: {
+      success: boolean;
+      message?: string;
+    }) => void
+  ) => {
+    try {
+      const groupId = data?.groupId;
+      const mode = data?.mode;
+
+      if (
+        !groupId ||
+        typeof groupId !== "string" ||
+        (mode !== "audio" && mode !== "video")
+      ) {
+        ack?.({
+          success: false,
+          message: "Invalid group call details.",
+        });
+        return;
+      }
+
+      // Verify group membership
+      const membership = await prisma.groupMember.findUnique({
+        where: {
+          groupId_userId: {
             groupId,
-            fromUserId: userId,
-            offer,
-          });
-        } catch (error) {
-          console.error("Group call offer failed:", error);
-        }
+            userId,
+          },
+        },
+      });
+
+      if (!membership) {
+        ack?.({
+          success: false,
+          message: "You are not a member of this group.",
+        });
+        return;
       }
-    );
+
+      // Find the active call
+      const activeCall = await prisma.callSession.findFirst({
+        where: {
+          scope: "GROUP",
+          groupId,
+          type: mode === "video" ? "VIDEO" : "AUDIO",
+          status: {
+            in: ["RINGING", "CONNECTED"],
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!activeCall) {
+        ack?.({
+          success: false,
+          message: "No active group call found.",
+        });
+        return;
+      }
+
+      // Verify this user is an invited participant
+      const callParticipant = await prisma.callParticipant.findFirst({
+        where: {
+          callSessionId: activeCall.id,
+          userId,
+        },
+      });
+
+      if (!callParticipant) {
+        ack?.({
+          success: false,
+          message: "You are not invited to this group call.",
+        });
+        return;
+      }
+
+      if (
+        callParticipant.status !== "JOINED" &&
+        callParticipant.status !== "INVITED" &&
+        callParticipant.status !== "RINGING"
+      ) {
+        ack?.({
+          success: false,
+          message: "You cannot join this call.",
+        });
+        return;
+      }
+
+      const room = `group-call:${groupId}`;
+
+      // Prevent duplicate joining from the same socket
+      if (socket.rooms.has(room)) {
+        ack?.({ success: true });
+        return;
+      }
+
+      const now = new Date();
+
+      // Mark this participant as JOINED
+      await prisma.$transaction([
+        prisma.callParticipant.updateMany({
+          where: {
+            callSessionId: activeCall.id,
+            userId,
+            status: {
+              in: ["INVITED", "RINGING"],
+            },
+          },
+          data: {
+            status: "JOINED",
+            joinedAt: now,
+            leftAt: null,
+          },
+        }),
+
+        prisma.callSession.updateMany({
+          where: {
+            id: activeCall.id,
+            status: "RINGING",
+          },
+          data: {
+            status: "CONNECTED",
+            connectedAt: now,
+          },
+        }),
+      ]);
+
+      // Save call mode on socket
+      socket.data.groupCallMode = mode;
+
+      await socket.join(room);
+
+      // Get participants already connected to this call room
+      const connectedSockets = await io.in(room).fetchSockets();
+
+      const participantsMap = new Map<
+        string,
+        { userId: string; mode: string }
+      >();
+
+      connectedSockets.forEach((connectedSocket) => {
+        const participantId = connectedSocket.data.userId as string;
+
+        if (participantId && participantId !== userId) {
+          participantsMap.set(participantId, {
+            userId: participantId,
+            mode:
+              connectedSocket.data.groupCallMode === "video"
+                ? "video"
+                : "audio",
+          });
+        }
+      });
+
+      // Confirm successful join
+      ack?.({ success: true });
+
+      // Send existing participants to the joining user
+      socket.emit("group-call:participants", {
+        groupId,
+        participants: Array.from(participantsMap.values()),
+      });
+
+      // Notify existing participants
+      socket.to(room).emit("group-call:participant-joined", {
+        groupId,
+        userId,
+        mode,
+      });
+
+      console.log(
+        `User ${userId} joined ${mode} group call: ${groupId}`
+      );
+    } catch (error) {
+      console.error("Group call join failed:", error);
+
+      ack?.({
+        success: false,
+        message: "Unable to join group call.",
+      });
+    }
+  }
+);
+
+
+
+// WebRTC offer
+socket.on(
+  "group-call:offer",
+  async (data: {
+    groupId: string;
+    targetUserId: string;
+    offer: unknown;
+  }) => {
+    try {
+      const { groupId, targetUserId, offer } = data || {};
+
+      if (
+        typeof groupId !== "string" ||
+        !groupId ||
+        typeof targetUserId !== "string" ||
+        !targetUserId ||
+        targetUserId === userId ||
+        !offer ||
+        !socket.rooms.has(`group-call:${groupId}`)
+      ) {
+        return;
+      }
+
+      // Verify both users are JOINED participants
+      const isParticipant = await areActiveGroupCallParticipants(
+        groupId,
+        userId,
+        targetUserId
+      );
+
+      if (!isParticipant) {
+        console.log("Unauthorized group call offer:", {
+          groupId,
+          senderId: userId,
+          targetUserId,
+        });
+        return;
+      }
+
+      io.to(targetUserId).emit("group-call:offer", {
+        groupId,
+        fromUserId: userId,
+        offer,
+      });
+    } catch (error) {
+      console.error("Group call offer failed:", error);
+    }
+  }
+);
 
     // WebRTC answer
-    socket.on(
-      "group-call:answer",
-      async (data: {
-        groupId: string;
-        targetUserId: string;
-        answer: unknown;
-      }) => {
-        try {
-          const { groupId, targetUserId, answer } = data || {};
+   
+// WebRTC answer
+socket.on(
+  "group-call:answer",
+  async (data: {
+    groupId: string;
+    targetUserId: string;
+    answer: unknown;
+  }) => {
+    try {
+      const { groupId, targetUserId, answer } = data || {};
 
-          if (
-            typeof groupId !== "string" ||
-            typeof targetUserId !== "string" ||
-            targetUserId === userId ||
-            !answer ||
-            !socket.rooms.has(`group-call:${groupId}`)
-          ) {
-            return;
-          }
-
-          const targetMembership = await prisma.groupMember.findUnique({
-            where: {
-              groupId_userId: {
-                groupId,
-                userId: targetUserId,
-              },
-            },
-          });
-
-          if (!targetMembership) return;
-
-          io.to(targetUserId).emit("group-call:answer", {
-            groupId,
-            fromUserId: userId,
-            answer,
-          });
-        } catch (error) {
-          console.error("Group call answer failed:", error);
-        }
+      if (
+        typeof groupId !== "string" ||
+        !groupId ||
+        typeof targetUserId !== "string" ||
+        !targetUserId ||
+        targetUserId === userId ||
+        !answer ||
+        !socket.rooms.has(`group-call:${groupId}`)
+      ) {
+        return;
       }
-    );
 
-    // ICE candidate exchange
-    socket.on(
-      "group-call:ice-candidate",
-      async (data: {
-        groupId: string;
-        targetUserId: string;
-        candidate: unknown;
-      }) => {
-        try {
-          const { groupId, targetUserId, candidate } = data || {};
+      // Verify both users are JOINED participants
+      const isParticipant = await areActiveGroupCallParticipants(
+        groupId,
+        userId,
+        targetUserId
+      );
 
-          if (
-            typeof groupId !== "string" ||
-            typeof targetUserId !== "string" ||
-            targetUserId === userId ||
-            !candidate ||
-            !socket.rooms.has(`group-call:${groupId}`)
-          ) {
-            return;
-          }
-
-          const targetMembership = await prisma.groupMember.findUnique({
-            where: {
-              groupId_userId: {
-                groupId,
-                userId: targetUserId,
-              },
-            },
-          });
-
-          if (!targetMembership) return;
-
-          io.to(targetUserId).emit("group-call:ice-candidate", {
-            groupId,
-            fromUserId: userId,
-            candidate,
-          });
-        } catch (error) {
-          console.error("Group call ICE candidate failed:", error);
-        }
-      }
-    );
-
-    // Leave or end participation in a group call
-    socket.on(
-      "group-call:leave",
-      (data: { groupId: string }) => {
-        const groupId = data?.groupId;
-
-        if (
-          !groupId ||
-          typeof groupId !== "string"
-        ) {
-          return;
-        }
-
-        const room = `group-call:${groupId}`;
-
-        if (!socket.rooms.has(room)) return;
-
-        socket.to(room).emit("group-call:participant-left", {
+      if (!isParticipant) {
+        console.log("Unauthorized group call answer:", {
           groupId,
-          userId,
+          senderId: userId,
+          targetUserId,
+        });
+        return;
+      }
+
+      io.to(targetUserId).emit("group-call:answer", {
+        groupId,
+        fromUserId: userId,
+        answer,
+      });
+    } catch (error) {
+      console.error("Group call answer failed:", error);
+    }
+  }
+);
+
+
+     // ICE candidate exchange
+socket.on(
+  "group-call:ice-candidate",
+  async (data: {
+    groupId: string;
+    targetUserId: string;
+    candidate: unknown;
+  }) => {
+    try {
+      const { groupId, targetUserId, candidate } = data || {};
+
+      if (
+        typeof groupId !== "string" ||
+        !groupId ||
+        typeof targetUserId !== "string" ||
+        !targetUserId ||
+        targetUserId === userId ||
+        !candidate ||
+        !socket.rooms.has(`group-call:${groupId}`)
+      ) {
+        return;
+      }
+
+      // Verify both users are JOINED participants
+      const isParticipant = await areActiveGroupCallParticipants(
+        groupId,
+        userId,
+        targetUserId
+      );
+
+      if (!isParticipant) {
+        console.log("Unauthorized group call ICE candidate:", {
+          groupId,
+          senderId: userId,
+          targetUserId,
+        });
+        return;
+      }
+
+      io.to(targetUserId).emit("group-call:ice-candidate", {
+        groupId,
+        fromUserId: userId,
+        candidate,
+      });
+    } catch (error) {
+      console.error("Group call ICE candidate failed:", error);
+    }
+  }
+);
+ // Leave or end participation in a group call
+socket.on(
+  "group-call:leave",
+  async (data: { groupId: string }) => {
+    const groupId = data?.groupId;
+
+
+    if (!groupId || typeof groupId !== "string") {
+      return;
+    }
+
+    const room = `group-call:${groupId}`;
+
+    try {
+      // Find the active group call even if the socket
+      // has not joined the call room yet.
+      const activeCall = await prisma.callSession.findFirst({
+        where: {
+          scope: "GROUP",
+          groupId,
+          status: {
+            in: ["RINGING", "CONNECTED"],
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (activeCall) {
+        // Mark this user's participation as LEFT.
+        await prisma.callParticipant.updateMany({
+          where: {
+            callSessionId: activeCall.id,
+            userId,
+            status: "JOINED",
+          },
+          data: {
+            status: "LEFT",
+            leftAt: new Date(),
+          },
         });
 
-        socket.leave(room);
-        delete socket.data.groupCallMode;
+        // Check whether anyone is still in the call.
+        const remainingParticipants =
+          await prisma.callParticipant.count({
+            where: {
+              callSessionId: activeCall.id,
+              status: "JOINED",
+            },
+          });
 
-        console.log(
-          `User ${userId} left group call: ${groupId}`
-        );
-      }
-    );
+        // End the call if nobody remains.
+        if (remainingParticipants === 0) {
+          await prisma.callSession.updateMany({
+            where: {
+              id: activeCall.id,
+              status: {
+                in: ["RINGING", "CONNECTED"],
+              },
+            },
+            data: {
+              status: "COMPLETED",
+              endedAt: new Date(),
+            },
+          });
 
-    // Disconnect
-    socket.on("disconnect", () => {
-            // Notify group call participants when user disconnects
-      for (const room of socket.rooms) {
-        if (room.startsWith("group-call:")) {
-          const groupId = room.replace("group-call:", "");
-
-          socket.to(room).emit("group-call:participant-left", {
+          io.to(room).emit("group-call:ended", {
+            groupId,
+          });
+        } else {
+          // Notify other participants that this user left.
+          io.to(room).emit("group-call:participant-left", {
             groupId,
             userId,
           });
         }
       }
-      const userSockets = onlineUsers.get(userId);
 
-      userSockets?.delete(socket.id);
-
-      // Update last seen only when all connections close
-      if (userSockets && userSockets.size === 0) {
-        onlineUsers.delete(userId);
-
-        prisma.user
-          .update({
-            where: { id: userId },
-            data: { lastSeen: new Date() },
-          })
-          .catch((error) => {
-            console.error("Last seen update failed:", error);
-          });
+      // Leave the room if this socket had joined it.
+      if (socket.rooms.has(room)) {
+        socket.leave(room);
       }
 
-      broadcastOnlineUsers();
+      delete socket.data.groupCallMode;
 
-      console.log("User disconnected:", userId);
-    });
-  });
+      console.log(`User ${userId} left group call: ${groupId}`);
+    } catch (error) {
+      console.error("Group call leave failed:", error);
+    }
+  }
+);
 
-  return io;
-}
+    
+
+ 
+socket.on("disconnect", async () => {
+  const userSockets = onlineUsers.get(userId);
+
+  userSockets?.delete(socket.id);
+
+  // Process disconnect only when the user's last socket closes
+  if (!userSockets || userSockets.size === 0) {
+    onlineUsers.delete(userId);
+
+    try {
+      // Find all active group calls where this user is still JOINED
+      const activeParticipants = await prisma.callParticipant.findMany({
+        where: {
+          userId,
+          status: "JOINED",
+          callSession: {
+            is: {
+              scope: "GROUP",
+              status: {
+                in: ["RINGING", "CONNECTED"],
+              },
+            },
+          },
+        },
+        select: {
+          callSessionId: true,
+          callSession: {
+            select: {
+              groupId: true,
+            },
+          },
+        },
+      });
+
+      for (const participant of activeParticipants) {
+        const groupId = participant.callSession.groupId;
+
+        await prisma.callParticipant.updateMany({
+          where: {
+            callSessionId: participant.callSessionId,
+            userId,
+            status: "JOINED",
+          },
+          data: {
+            status: "LEFT",
+            leftAt: new Date(),
+          },
+        });
+
+        // Check whether any participant is still in the call
+        const remainingParticipants =
+          await prisma.callParticipant.count({
+            where: {
+              callSessionId: participant.callSessionId,
+              status: "JOINED",
+            },
+          });
+
+        // Complete the call if nobody remains
+        if (remainingParticipants === 0) {
+          await prisma.callSession.updateMany({
+            where: {
+              id: participant.callSessionId,
+              status: {
+                in: ["RINGING", "CONNECTED"],
+              },
+            },
+            data: {
+              status: "COMPLETED",
+              endedAt: new Date(),
+            },
+          });
+
+          if (groupId) {
+            io.to(`group-call:${groupId}`).emit(
+              "group-call:ended",
+              {
+                groupId,
+              }
+            );
+          }
+        } else if (groupId) {
+          io.to(`group-call:${groupId}`).emit(
+            "group-call:participant-left",
+            {
+              groupId,
+              userId,
+            }
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Group call disconnect update failed:", error);
+    }
+
+    // Update last seen only when all connections close
+    prisma.user
+      .update({
+        where: { id: userId },
+        data: { lastSeen: new Date() },
+      })
+      .catch((error) => {
+        console.error("Last seen update failed:", error);
+      });
+  }
+
+  broadcastOnlineUsers();
+
+  console.log("User disconnected:", userId);
+});
+
+
+  }); // io.on("connection") close
+} // initializeSocket close
 
 export function getIO() {
   if (!io) {

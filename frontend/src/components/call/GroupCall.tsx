@@ -182,51 +182,85 @@ export default function GroupCall({
     [createPeer, currentUserId, groupId]
   );
 
-  const joinCall = useCallback(
-    async (callMode: CallMode) => {
-      try {
-        setError("");
+const joinCall = useCallback(
+  async (callMode: CallMode) => {
+    try {
+      setError("");
 
-        await startMedia(callMode);
+      await startMedia(callMode);
 
-        activeRef.current = true;
-        setMode(callMode);
-        setActive(true);
-        setIncoming(null);
+      const response = await new Promise<{
+        success: boolean;
+        message?: string;
+      }>((resolve) => {
+        socket.emit(
+          "group-call:join",
+          {
+            groupId,
+            mode: callMode,
+          },
+          resolve
+        );
+      });
 
-        socket.emit("group-call:join", {
-          groupId,
-          mode: callMode,
-        });
-      } catch (err) {
-        console.error("Group call media error:", err);
+      if (!response?.success) {
+        stopCall();
 
         setError(
-          "Microphone or camera permission is required to join the call."
+          response?.message || "Unable to join group call."
         );
 
-        stopCall();
+        return false;
       }
-    },
-    [groupId, startMedia, stopCall]
-  );
 
-  const startCall = useCallback(
-    async (callMode: CallMode) => {
-      try {
-        await joinCall(callMode);
+      activeRef.current = true;
+      setMode(callMode);
+      setActive(true);
+      setIncoming(null);
 
-        // Announce the call to members in the group chat room.
-        socket.emit("group-call:invite", {
-          groupId,
-          mode: callMode,
-        });
-      } catch (err) {
-        console.error("Unable to start group call:", err);
+      return true;
+    } catch (err) {
+      console.error("Group call join error:", err);
+
+      stopCall();
+
+      setError(
+        "Unable to access microphone or camera, or join the call."
+      );
+
+      return false;
+    }
+  },
+  [groupId, startMedia, stopCall]
+);
+
+
+
+const startCall = useCallback(
+  async (callMode: CallMode) => {
+    setError("");
+
+    socket.emit(
+      "group-call:invite",
+      {
+        groupId,
+        mode: callMode,
+      },
+      (response: {
+        success: boolean;
+        message?: string;
+      }) => {
+        if (!response?.success) {
+          setError(response?.message || "Unable to start group call.");
+          return;
+        }
+
+        void joinCall(callMode);
       }
-    },
-    [groupId, joinCall]
-  );
+    );
+  },
+  [groupId, joinCall]
+);
 
   const toggleMute = () => {
     const next = !muted;
@@ -414,9 +448,10 @@ export default function GroupCall({
       );
     };
 
-    const onError = (data: { message?: string }) => {
-      setError(data.message || "Group call failed.");
-    };
+   const onError = (data: { message?: string }) => {
+  stopCall();
+  setError(data.message || "Group call failed.");
+};
 
     const onEnded = () => stopCall();
 
@@ -695,18 +730,20 @@ export default function GroupCall({
                       </div>
                     )}
 
-                    <audio
-                      autoPlay
-                      ref={(element) => {
-                        if (element) {
-                          audioRefs.current.set(userId, element);
-                          const stream = remoteStreamsRef.current.get(userId);
-                          if (stream) element.srcObject = stream;
-                        } else {
-                          audioRefs.current.delete(userId);
-                        }
-                      }}
-                    />
+                   {mode === "audio" && (
+  <audio
+    autoPlay
+    ref={(element) => {
+      if (element) {
+        audioRefs.current.set(userId, element);
+        const stream = remoteStreamsRef.current.get(userId);
+        if (stream) element.srcObject = stream;
+      } else {
+        audioRefs.current.delete(userId);
+      }
+    }}
+  />
+)}
 
                     <div className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-3 py-1.5 backdrop-blur-md">
                       <span className="text-xs font-semibold">

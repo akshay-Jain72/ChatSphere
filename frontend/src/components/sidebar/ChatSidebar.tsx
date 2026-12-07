@@ -116,7 +116,10 @@ export default function ChatSidebar({
 
         <button
   type="button"
-  onClick={() => router.push("/call-history")}
+  onClick={() => {
+  setActiveSection("calls");
+  router.push("/call-history");
+}}
   className={`relative pb-2 text-sm font-medium transition ${
     activeSection === "calls"
       ? "text-[var(--primary)]"

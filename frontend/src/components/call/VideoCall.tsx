@@ -53,7 +53,11 @@ export default function VideoCall({
   const remoteIdRef = useRef("");
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const statusRef = useRef<CallStatus>("idle");
+  const otherUserIdRef = useRef(otherUserId);
 
+useEffect(() => {
+  otherUserIdRef.current = otherUserId;
+}, [otherUserId]);
   const changeStatus = (next: CallStatus) => {
     statusRef.current = next;
     setStatus(next);
@@ -175,22 +179,24 @@ export default function VideoCall({
   );
 
   const startCall = useCallback(() => {
-    if (!otherUserId || otherUserId === currentUserId) {
-      setError("Pehle kisi user ki personal chat open karo.");
-      return;
-    }
+  const receiverId = otherUserIdRef.current;
 
-    if (statusRef.current !== "idle") return;
+  if (!receiverId || receiverId === currentUserId) {
+    setError("Pehle kisi user ki personal chat open karo.");
+    return;
+  }
 
-    remoteIdRef.current = otherUserId;
-    setCallerId("");
-    setError("");
-    changeStatus("outgoing");
+  if (statusRef.current !== "idle") return;
 
-    socket.emit("video-call:request", {
-      receiverId: otherUserId,
-    });
-  }, [otherUserId, currentUserId]);
+  remoteIdRef.current = receiverId;
+  setCallerId("");
+  setError("");
+  changeStatus("outgoing");
+
+  socket.emit("video-call:request", {
+    receiverId,
+  });
+}, [currentUserId]);
 
   const acceptCall = useCallback(async () => {
     if (!callerId) return;
@@ -536,7 +542,7 @@ export default function VideoCall({
 
           <button
             type="button"
-            onClick={() => finishCall()}
+            onClick={() => (isIncoming ? rejectCall() : finishCall())}
             aria-label="Close video call"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-300 transition hover:bg-red-500/20 hover:text-red-400"
           >

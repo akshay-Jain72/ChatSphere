@@ -18,8 +18,9 @@ const socket = io(SOCKET_URL, {
   },
 
   reconnection: true,
-  reconnectionAttempts: 5,
+  reconnectionAttempts: Infinity,
   reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000,
 });
 
 socket.on("connect", () => {

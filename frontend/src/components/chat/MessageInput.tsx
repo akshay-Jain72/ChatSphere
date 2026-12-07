@@ -158,7 +158,6 @@ export default function MessageInput({
 
   setRecording(false);
 };
-
   const cancelRecording = () => {
     const recorder = mediaRecorderRef.current;
 

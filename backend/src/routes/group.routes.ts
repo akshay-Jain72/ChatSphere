@@ -1282,10 +1282,10 @@ router.post(
             userId,
             readAt: null,
           },
-          data: {
-            deliveredAt: now,
-            readAt: now,
-          },
+        data: {
+  deliveredAt: existingReceipt.deliveredAt ?? now,
+  readAt: now,
+},
         });
 
         receipt = await prisma.groupMessageReceipt.findUnique({
